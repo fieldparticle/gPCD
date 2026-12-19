@@ -1,0 +1,120 @@
+% !TeX root = main.tex
+
+\section{Introduction}
+
+Testing every pair of $N$ particles for contact requires $N(N-1)/2$
+distance tests per step. Uniform spatial subdivision reduces this work
+by restricting tests to particles that share a grid cell
+\cite{legrand2007}. Graphical particle collision detection (gPCD) builds
+cell occupancy as part of the particle draw and consumes that occupancy
+directly in a compute shader. The Field Particle Method (FPM) uses the
+resulting contacts to compute particle motion on the device.
+
+\section{Graphical Particle Collision Detection}
+
+\subsection{Broad phase}
+
+Each spherical particle is submitted as a vertex. In addition to
+transforming its position for rendering, the vertex shader maps the eight
+corners of its axis-aligned bounding box to a uniform three-dimensional
+grid (Fig.~\ref{fig:gpcd-grid}). For cell width $h$ and particle radius
+$r_i$, the condition $2r_i\le h$ ensures that each box spans at most two
+cell indices per axis. Its corners therefore identify every cell occupied
+by its box. Any two overlapping spheres have intersecting boxes and
+appear together in at least one cell.
+
+The vertex invocation stores the distinct cell indices in the particle
+record. For each distinct cell, an atomic increment of the occupancy
+counter reserves a slot for the particle identifier. The grid is held in
+GPU storage buffers, and the graphics and compute passes synchronize
+before the compute shader reads those lists. The implementation reports
+occupancy overflow if a cell exceeds its allocated capacity.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][27mm][c]{0.86\linewidth}{\centering
+    Figure placeholder --- particle bounding boxes, shared cells, and
+    graphics-to-compute data flow}}
+  \caption{Grid insertion in the graphics pass and candidate traversal in
+  the compute pass.}
+  \label{fig:gpcd-grid}
+\end{figure}
+
+\subsection{Narrow phase}
+
+A compute invocation for particle $i$ traverses the occupants of its
+cells and skips its own identifier. For candidate $j$, with particle
+centers $\mathbf{x}_i$ and $\mathbf{x}_j$, the penetration depth is
+\begin{equation}
+  \delta_{ij}=r_i+r_j-\lVert\mathbf{x}_i-\mathbf{x}_j\rVert.
+\end{equation}
+A positive value identifies a contact. Each invocation records accepted
+target identifiers locally so that a contact encountered through more than
+one cell contributes only once to the source response. Broad-phase
+insertion does bounded work per particle. Narrow-phase work depends on
+cell occupancy and can grow quadratically when particles concentrate in
+a few cells.
+
+\section{Field Particle Method}
+
+FPM represents particle contact through geometric overlap. The contact
+geometry supplies the center-line normal, penetration depth, and the
+overlap area of the two circular sections in a plane through the centers.
+In the nozzle implementation, the repulsive force acts away from the
+target along the center line, with magnitude $k_{ij}^{\mathrm{eff}}\delta_{ij}$,
+where $k_{ij}^{\mathrm{eff}}$ is the effective contact stiffness. Each
+invocation sums the forces on its source particle and divides by the
+source mass to obtain its acceleration. The time step advances velocity
+using this acceleration and advances position using the updated velocity.
+
+The response is source-owned. Each invocation reads the current particle
+state and writes the next state only for its source. Separate current
+and next state fields keep neighbor reads consistent during the step.
+Thus, two particles in contact can evaluate their respective responses in
+parallel without writing to each other's state.
+
+\section{Performance and Nozzle Flow}
+
+On an NVIDIA RTX 3500 Ada Generation Laptop GPU, gPCD processed
+11,088,896 particles in approximately 84.5~ms, or 131 million particles
+per second. The randomly distributed benchmark configuration was timed
+through occupancy generation, candidate traversal, contact testing, and
+rendering. This throughput characterizes that collision-detection
+workload. The nozzle simulation was a separate demonstration.
+
+Approximately 60,000 particles were advanced through a
+converging--diverging nozzle. Figure~\ref{fig:nozzle} shows three
+visualizations. Hue indicates velocity direction. Schlieren-like image
+processing highlights characteristic lines and diamond-like structures.
+A grayscale map, from black for deep penetration to white
+for zero penetration, highlights regions of stronger overlap as a
+qualitative compression indicator. The downstream patterns are
+consistent with choking. Quantitative confirmation requires an
+independent diagnostic such as throat Mach number or mass flow over a
+range of downstream pressures.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][29mm][c]{0.86\linewidth}{\centering
+    (a) Velocity direction \qquad (b) Schlieren-like image \qquad
+    (c) Penetration depth}}
+  \caption{Particle flow through the converging--diverging nozzle.
+  Panels show velocity direction, image-processed flow structures, and
+  particle penetration depth.}
+  \label{fig:nozzle}
+\end{figure}
+
+\section{Conclusions}
+
+gPCD combines broad-phase occupancy construction with particle rendering
+and evaluates spherical contacts in a GPU compute pass. The method
+processed more than 11 million particles in under 0.1~s in the benchmark.
+Coupling gPCD with source-owned FPM dynamics produced a nozzle flow
+demonstration suitable for further quantitative comparison with
+compressible-flow solutions.
+
+\begin{thebibliography}{9}
+\bibitem{legrand2007}
+Le Grand, S. (2007). Broad-phase collision detection with CUDA.
+In H. Nguyen (Ed.), \emph{GPU Gems 3}, pp.~697--721. Addison-Wesley.
+\end{thebibliography}

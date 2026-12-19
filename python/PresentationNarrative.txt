@@ -1,0 +1,110 @@
+SLIDE 1
+Hello, my name is Jackie Bell and today I am going to introduce you to g P C D, a graphical particle collision detection method.
+SLIDE 2
+Many of you are aware that methods of simulating thermal-fluid flow using locally discrete methods has historically been too computationally expensive to be practical at large scales.
+SLIDE 3
+The computational bottleneck is primarily collision detection. If we use a naive approach to determine which particles are colliding, we must compare each particle with every other particle in the system. 
+SLIDE 4
+This results in a computational complexity of n squared. For example, if we simulate one million particles, approximately one trillion collision queries per time step would be required.
+SLIDE 5
+Research into collision detection has dramatically improved performance, but not enough to make large-scale particle methods practical without additional computational assistance – like combining them with continuum methods.
+SLIDE 6
+Methods for determining particle collisions share many common elements. Most employ a two-stage process consisting of a broad phase and a narrow phase.
+SLIDE 7
+In the broad phase, we create a Potentially Colliding Set (PCS).
+Researchers have developed numerous methods for accomplishing this, but the primary objective is to identify particles that are near neighbors to shrink the number of particles we have to search. We can construct data structures for faster searches or subdivide the space into a three-dimensional grid
+SLIDE 8
+In the narrow phase, we use the PCS to compare the distance between particle centers. If this distance is less than the sum of their radii, a collision has occurred.
+SLIDE 9
+If we subtract the distance between particles from the sum of the particle  radii we get the depth of penetration.
+SLIDE 10
+Another advancement is the use of graphics processing units for collision detection, taking advantage of their highly parallel architecture.
+SLIDE 11
+The GPU has two pipelines. One is the compute pipeline which is a general-purpose parallel processor while the graphics pipeline is responsible for rendering graphics.
+
+SLIDE 12
+There are two general problems with current approaches.
+First, they use the GPU for part of the process and the CPU for the other. 
+This means time consuming transmission of data between device (GPU) and the host (the CPU)
+
+SLIDE 13
+Second, calculating collisions and the resulting dynamics are done separately from rendering.
+This means repeated calls to the GPU
+SLIDE 14
+gPCD gets around these deficiencies by doing everything on the GPU. Broad phase uses the graphics pipeline and combines collision detection with rendering the particles. 
+SLIDE 15
+The narrow phase is performed on the resulting PCS in the compute pipeline.
+
+ SLIDE 16
+This results in breakthrough collision-detection speeds. We can perform collision detection for over 11 million particles in less than one-tenth of a second, achieving a throughput of 131 million particles per second.
+This performance is more than sufficient to encourage you to take a new look at particle methods for your own simulations.
+We’ll show you the results of our work shortly.
+
+SLIDE 17 
+To understand how gPCD works, we need to examine how the GPU graphics pipeline renders images. We begin with a triangle and its vertices.
+SLIDE 18 
+The graphics pipeline processes each vertex of a triangle in parallel using the vertex processor. Then, in the fragment processing stage, the fragments generated within the triangle are also processed in parallel to produce the rendered image.
+SLIDE 19
+We can instruct the graphics pipeline to process vertices in parallel and render each as a point using the fragment shader. We can then represent each particle as a vertex and assign one thread per particle.
+SLIDE 20
+Conceptually, we draw a box around each spherical particle. This axis-aligned bounding box  has eight corners.
+SLIDE 21
+These corners span the cells of a uniformly subdivided grid, consisting of cubes with a side length of one. The location of each corner is stored in the data for its corresponding cell.
+SLIDE 22
+The addresses of the cells occupied by the particle’s corners are stored in the particle data (a maximum of eight).
+
+ SLIDE 23
+We now have a cell array containing the corner locations of every particle (the PCS), and each particle maintains a list of the cells containing its corners. This is the point at which the broad phase is complete.
+SLIDE 24
+This memory is passed to the compute processor, where each particle is processed by a single thread. The thread examines the eight cell locations stored in the particle’s data and compares the distance between the particle and every other particle that has a corner in those cells.
+SLIDE 25
+If the particles are colliding, the particle’s thread calls a function to perform the dynamics calculations.
+SLIDE 26
+There are some missing details. 
+First, in the broad phase, when particle corners are being located, two or more corners of the same particle may fall within a single cell. These duplicate cell entries must be removed.
+SLIDE 27
+Second, in the broad phase, when particle corners are written to the cell array by individual threads, we use atomic operations to ensure that two threads do not write to the same memory location.
+SLIDE 28
+Third, in the narrow phase, two or more particles may share multiple cells. We must ensure that a collision between the source particle (the particle being processed by the current thread) and the target particle (the particle being evaluated) is not counted more than once.
+
+ SLIDE 29
+gPCD processes particles individually, so pairwise dynamics calculations cannot be performed directly. Let’s examine this limitation more closely. Suppose particles 2 and 3 are in contact.
+
+SLIDE 30
+Suppose the threads for particles 2 and 3 execute simultaneously. The thread for particle 2 attempts to update particle 3’s memory with the collision dynamics, while the thread for particle 3 attempts to update particle 2’s memory. This can lead to memory conflicts and duplicate dynamics calculations.
+
+SLIDE 31
+The solution is a source-owned discrete particle method. This means that each particle’s thread calculates the effects of its interactions with neighboring particles but updates only its own state.
+
+SLIDE 32
+No thread writes to another particle’s memory, eliminating write conflicts and allowing particle dynamics to be calculated in parallel. But how?
+SLIDE 33
+Introducing the Field Particle Method F P M - source owned, geometric, instantaneous dynamics
+
+SLIDE 34
+If the overlap area is associated with a force, the target particle requires only its overlap area to perform the dynamics calculations.
+SLIDE 35 
+Smaller particles have more collision area from large particles and leave smaller area on large particles. Same size particles have equal overlap areas.
+ SLIDE 36
+Therefore, all a source particle needs to determine its collision response is the area of overlap with the target particle. This overlap area is then converted into an acceleration.
+SLIDE 37
+This is why it is called the Field Particle Method -  particles are represented as fields of force rather than as hard matter.
+SLIDE 38
+The dynamics are now source owned. We only need current velocity to calculate the new velocity and position - therefore FPM is also instantaneous.
+SLIDE 39
+Now narrow phase and dynamics are fully per-particle and parallel. Facilitating an exceptionally fast particle system.
+SLIDE 40
+Here we see 60 thousand particles passing through a converging-diverging nozzle exhibiting characteristic lines and diamond-like flow.
+SLIDE 41
+Here we see the HSV colorization scheme, which allows us to represent velocity direction using color.
+SLIDE 42 
+Here we can see the colors representing velocity direction. Purplish colors indicate approximately 45 degrees downward, while yellowish colors indicate approximately 45 degrees upward.
+SLIDE 43
+Here, we have processed the images to reveal a schlieren-like pattern. Upstream, we observe characteristic lines, while downstream, another set of structures consistent with choking appears.
+SLIDE 44
+By colorizing particle penetration depth from black (deep penetration) to white (no penetration), we can visualize a pressure-like distribution. Here, the downstream profile produces a flow pattern consistent with choking.
+SLIDE 45
+I will now take any questions you may have.
+
+SLIDE 46
+Thanks for attending the  twelfth  A-S-T-F-E thermal and fluids engineering conference and letting me talk to you about my work

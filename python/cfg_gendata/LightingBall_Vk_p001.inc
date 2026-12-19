@@ -17,8 +17,8 @@ scene_model = {
       sphere_lat_segments = 64;
       sphere_lon_segments = 128;
       roles 			= ["collision", "boundary_markers", "lighting_surface"];
-	  obj_file = "C:/_DJ/gPCD/vulkan/sim/LightingBall/UFBall.obj";
-	  mesh_file = "C:/_DJ/gPCD/vulkan/sim/LightingBall/UFBall.mesh.cfg";
+	  obj_file = "J:/gPCD/vulkan/sim/LightingBall/UFBall.obj";
+	  mesh_file = "J:/gPCD/vulkan/sim/LightingBall/UFBall.mesh.cfg";
       obj_regions = (
         {
           obj_name = "UF_F";
@@ -259,8 +259,151 @@ particle_streams = (
 // --------------------------------------------------------------------------
 // Integration
 // --------------------------------------------------------------------------
-dt 								= 0.7
+dt 								= 0.00001;
+// LIVE: material table. Particles default to material_id 0 unless explicitly tagged.
+//
+// Display fields:
+//   color_mode/color affect particle/debug rendering.
+//   debug_visible/debug_color affect debug visibility, not deposited light.
+//
+// Optical fields:
+//   spectral_response/spectral_emission affect spectral deposit.
+//   photon_coupling is the current brightness/strength transfer knob.
+//   photon_surface_behavior chooses what a photon does when it hits material.
+//   contact_illumination chooses how a new deposit replaces existing light:
+//     current, max, min, or first.
+material_properties = (
+  {
+    // Full-strength direct beam photons.
+    material_id 			= 0;
+    name 					= "beam photon";
+    particle_type 			= "photon";
+    relative_mass 			= 1.0;
+    color_mode 				= "LUMENS";
+    color 					= [0.5, 0.5, 1.0, 1.0];
+    debug_visible 			= true;
+    debug_color 			= [0.0, 0.0, 1.0, 1.0];
+    spectral_response 		= [1.0, 1.0, 1.0];
+    photon_surface_behavior = "NONE";
+    contact_illumination 	= "max";
+  },
+  {
+    // Orange sphere material. SURFACE_COLOR deposits orange light on
+    // the analytic sphere surface and can reflect in the current model.
+    material_id 				= 1;
+    name 						= "sphere";
+    particle_type 				= "regular";
+    color_mode 					= "SOLID";
+    color 						= [1.0, 0.18, 0.0, 1.0];
+    debug_visible 				= true;
+    debug_color 				= [0.0, 0.0, 0.0, 0.0];
+    spectral_response 			= [1.0, 0.18, 0.0];
+    spectral_emission 			= [1.0, 0.18, 0.0];
+    photon_coupling 			= 1.0;
+    photon_min_relative_mass 	= 0.1;
+    photon_surface_behavior 	= "SURFACE_COLOR";
+    contact_illumination 		= "max";
+  },
 
+  {
+    // Absorbing shadow wall. ABSORB deposits grayscale light and kills the
+    // photon. Brightness is controlled by photon_coupling, not color/debug_color.
+    // For a darker wall, lower photon_coupling, for example 0.25.
+    material_id 				= 2;
+    name 						= "shadow_wall";
+    particle_type 				= "regular";
+    color_mode 					= "SOLID";
+    color 						= [0.0, 0.0, 0.0, 1.0];
+    debug_visible 				= true;
+    debug_color 				= [0.0, 1.0, 0.0, 1.0];
+    spectral_response 			= [1.0, 1.0, 1.0];
+    spectral_emission 			= [1.0, 1.0, 1.0];
+    // Head-on photons with coupling 1.0 can deposit white on this wall.
+    photon_coupling 			= 0.05;
+    photon_min_relative_mass 	= 0.001;
+    photon_surface_behavior 	= "ABSORB";
+    contact_illumination 		= "max";
+  }
+  ,
+  {
+    // Reflecting wall receiver. REFLECT accepts carried reflection-photon
+    // payload and retires the courier photon.
+    material_id 				= 3;
+    name 						= "reflecting_wall";
+    particle_type 				= "regular";
+    color_mode 					= "SOLID";
+    color 						= [0.0, 0.0, 0.0, 1.0];
+    debug_visible 				= true;
+    debug_color 				= [0.0, 1.0, 0.0, 1.0];
+    spectral_response 			= [1.0, 1.0, 1.0];
+    spectral_emission 			= [1.0, 1.0, 1.0];
+    // Head-on photons with coupling 1.0 can deposit white on this wall.
+    photon_coupling 			= 1.0;
+    photon_min_relative_mass 	= 1.0;
+    photon_surface_behavior 	= "REFLECT";
+    contact_illumination 		= "max";
+  },
+  {
+    // Lower-strength fill photons. Streams can still override relative_mass.
+    material_id 				= 4;
+    name 						= "diffuse photon";
+    particle_type 				= "photon";
+    relative_mass 				= 0.25;
+    color_mode 					= "LUMENS";
+    color 						= [0.5, 0.8, 1.0, 1.0];
+    debug_visible 				= true;
+    debug_color 				= [0.0, 1.0, 1.0, 1.0];
+    spectral_response 			= [1.0, 1.0, 1.0];
+    photon_surface_behavior 	= "NONE";
+    contact_illumination 		= "max";
+  },
+  {
+    // Reflection courier photons. They carry surface color in photon_payload.
+    material_id 				= 5;
+    name 						= "reflective photon";
+    particle_type 				= "reflection_photon";
+    relative_mass 				= 0.25;
+    color_mode 					= "LUMENS";
+    color 						= [1.0, 0.5, 1.0, 1.0];
+    debug_visible 				= true;
+    debug_color 				= [1.0, 0.0, 0.0, 1.0];
+    spectral_response 			= [1.0, 1.0, 1.0];
+    photon_surface_behavior 	= "NONE";
+    contact_illumination 		= "max";
+	photon_life_time 			= "perish";
+  },
+  {
+    // Lower-strength fill photons. Streams can still override relative_mass.
+    material_id 				= 6;
+    name 						= "diffuse shpere photon";
+    particle_type 				= "photon";
+    relative_mass 				= 0.25;
+    color_mode 					= "LUMENS";
+    color 						= [0.5, 0.8, 1.0, 1.0];
+    debug_visible 				= true;
+    debug_color 				= [0.0, 1.0, 0.0, 1.0];
+    spectral_response 			= [1.0, 1.0, 1.0];
+    photon_surface_behavior 	= "NONE";
+    contact_illumination 		= "max";
+  },
+  {
+    // Yellow sphere material. SURFACE_COLOR deposits spectral yellow light on
+    // the analytic sphere surface and can reflect in the current model.
+    material_id 				= 7;
+    name 						= "sphere text";
+    particle_type 				= "regular";
+    color_mode 					= "SOLID";
+    color 						= [0.0, 0.0, 1.0, 1.0];
+    debug_visible 				= false;
+    debug_color 				= [0.0, 0.0, 0.0, 0.0];
+    spectral_response 			= [1.0, 1.0, 0.0];
+    spectral_emission 			= [1.0, 1.0, 0.0];
+    photon_coupling 			= 1.0;
+    photon_min_relative_mass 	= 0.001;
+    photon_surface_behavior 	= "SURFACE_COLOR";
+    contact_illumination 		= "max";
+  }
+);
 // --------------------------------------------------------------------------
 // Output
 // --------------------------------------------------------------------------

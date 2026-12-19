@@ -1,11 +1,5 @@
 Current status:
-	- LightingBall full Vulkan sphere surface has been rolled back to the 32 x 64 baseline.
-	- UFBall.obj, UFBall.mesh.cfg, generated LightingBall_Vk.tst, and boundary metadata now agree on 2112 vertices and 3968 sphere triangles.
-	- Dynamics docs record the mesh-resolution investigation and the current visual retest target.
+Final Update before move to HP
 
 Code Changes:
-	- Set LightingBall_Vk.inc sphere_lat_segments/sphere_lon_segments to 32/64.
-	- Regenerated the editable LightingBall sphere OBJ/mesh sidecar and LightingBall_Vk data outputs.
-	- Updated LightingBall, boundary-space lighting, todo, and ProblemEvolution docs for the 32 x 64 baseline.
-
-Next: Retest LightingBall_Vk visually and compare the front/back sphere boundary against the recorded smooth version.
+	

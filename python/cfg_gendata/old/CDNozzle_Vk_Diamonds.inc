@@ -11,7 +11,7 @@ dt								= 0.5;
 
 // Required: binary particle file consumed by the Python runner.
 output_file_prefix 				= "CDNozzle_Vk";
-obj_file_name 					= "C:/_DJ/gPCD/vulkan/sim/CDNozzle/CDNozzle_Vk.obj";
+obj_file_name 					= "J:/gPCD/vulkan/sim/CDNozzle/CDNozzle_Vk.obj";
 
 // Required: Python viewer zoom.
 zoom							= 15.2;

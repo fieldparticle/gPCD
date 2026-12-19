@@ -1,0 +1,21 @@
+================================================
+stream_velocity 			= [ 0.5, 0.0, 0.0 ];
+stream_velocity 			= [ 0.9, 0.0, 0.0 ];
+Put the diamon deeper than the throat
+================================================
+stream_velocity 			= [ 0.9, 0.0, 0.0 ];
+stream_velocity 			= [ 0.1, 0.0, 0.0 ];
+very shallow char lines, boundary layer disapears
+================================================
+stream_velocity 			= [ 0.5, 0.0, 0.0 ];
+particle_spacing_x 			= 0.1;
+particle_spacing_y 			= 0.1;
+to 
+particle_spacing_x 			= 0.5;
+    particle_spacing_y 			= 0.5;
+================================================    
+particle_spacing_x 			= 0.5;
+    particle_spacing_y 			= 0.5;
+particle_spacing_x 			= 0.05;
+    particle_spacing_y 			= 0.05;
+    

@@ -109,16 +109,19 @@ class A_PQBR_LOGLOG_REGRESS(PlotterClass):
       #axs.set_xlabel("Particles (N)")
       #axs.set_ylabel("Total time (s)")
       #axs.set_title("Log–log regression fits")
-      plt.rcParams.update({ "text.usetex": True})
-      self.__do_commands__(plt,fig,ax)
+      #plt.rcParams.update({ "text.usetex": True})
       leg_list = []
       leg_list.append(f"$Measured \\quad data$")
       leg_list.append(f"$Trendline, b={b_sat:.3f}$")
       leg_list.append("$N_{sat}=1E6$")
       plt.legend(leg_list)
+      
         ##-------------------------------------------
 
+      self.__do_commands__(plt,fig,ax)
       plt.tight_layout()
+      #fig.subplots_adjust(left=0.18)
+      
       prefix_name = self.itemcfg.name.replace('_','')
       filename = f"{self.itemcfg.plots_dir}/{self.itemcfg.name}{name}.png"
       plt.savefig(filename, dpi=300)

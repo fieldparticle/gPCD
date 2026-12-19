@@ -51,8 +51,8 @@ class A_COMPARISION_PLOT(PlotterClass):
             if "ksap" in labels[ii].lower():
                 plt.text(yr[ii]+hspace,tpo_vals[ii],labels[ii],size=22)
             elif "bell" in labels[ii].lower():
-                #plt.text(yr[ii]+hspace,tpo_vals[ii],labels[ii],size=22,color='firebrick')
-                plt.text(yr[ii]+hspace,tpo_vals[ii],"Anonymized",size=22,color='firebrick')
+                plt.text(yr[ii]+hspace,tpo_vals[ii],"gPCD",size=22,color='firebrick')
+                #plt.text(yr[ii]+hspace,tpo_vals[ii],"Anonymized",size=22,color='firebrick')
             elif "liu" in labels[ii].lower():
                 plt.text(yr[ii]+hspace,tpo_vals[ii]-50,labels[ii],size=22)
             elif "zhang" in labels[ii].lower():
@@ -71,10 +71,10 @@ class A_COMPARISION_PLOT(PlotterClass):
             elif "gpu" in types[ii].lower():
                 plt.plot(yr[ii], tpo_vals[ii], "o", markersize=15,color='green')
 
-            if "bnr" in endtoends[ii].lower():
-                plt.plot(yr[ii], tpo_vals[ii], "*", markersize=15,color='w')
-            elif "bn" in endtoends[ii].lower():
-                plt.plot(yr[ii], tpo_vals[ii], "-", markersize=15,color='w')
+            #if "bnr" in endtoends[ii].lower():
+               # plt.plot(yr[ii], tpo_vals[ii], "*", markersize=15,color='w')
+            #elif "bn" in endtoends[ii].lower():
+            #    plt.plot(yr[ii], tpo_vals[ii], "-", markersize=15,color='w')
             
 
 

@@ -20,7 +20,7 @@ class FLIP_VELOCITY_DIAGNOSTIC:
 
     def __init__(
         self,
-        reports_dir=r"C:\_DJ\gPCDData\examples\reports",
+        reports_dir=r"J:\gPCDData\examples\reports",
         output_file=None,
         source_particle=1,
         partner_particle=0,

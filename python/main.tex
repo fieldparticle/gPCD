@@ -1,0 +1,148 @@
+\documentclass{proc}
+%Use option "review" for review version
+%\documentclass[review,authoryear]{proc}
+% Use option "equation" for numbering equation as section
+%\fancypage{\fbox}{}
+%\frenchspacing
+
+\titleConf{12th Thermal and Fluids Engineering Conference (TFEC)\\
+March 14--17, 2027}
+\city{In person at Southern Methodist University, Dallas, TX, USA\\
+And partially online virtual via Zoom and Whova}
+
+
+
+\usepackage[normalem]{ulem}
+\newcommand{\ctxt}[1]{\textcolor{Commentcolor}{\\ \small QUOTE: #1 :ENDQUOTE \\}}
+\newcommand{\jorg}[1]{\textcolor{red}{JORG:#1}}
+\newcommand{\jorgs}[1]{\textcolor{red}{JORG:\sout{#1}}}
+\newcommand{\bell}[1]{\textcolor{blue}{BELL:#1}}
+\newcommand{\bells}[1]{\textcolor{red}{BELL:\sout{#1}}}
+\newcommand{\butler}[1]{\textcolor{green}{BUTLER:#1}}
+\newcommand{\butlers}[1]{\textcolor{red}{BUTLER:\sout{#1}}}
+\newcommand{\figo}[1]{fig.~\ref{fig:#1}}
+\newcommand{\Figo}[1]{Fig.~\ref{fig:#1}}
+\newcommand{\figob}[2]{fig.~\ref{fig:#1}-(#2)}
+\newcommand{\Tigo}[1]{Table~\ref{tab:#1}}
+\usepackage{xfrac}
+\newcommand{\pd}{collision-duplicates}
+\newcommand{\pcla}{corner-location-array}
+\newcommand{\pda}{collision duplicates array}
+\newcommand{\cd}{corner-duplicates}
+\newcommand{\dupl}{duplicates-list}
+\newcommand{\threed}{\textit{3-d}}
+\newcommand{\twod}{\textit{2-d}}
+
+\newcommand{\col}{cell-occupancy-list}
+\newcommand{\cla}{occupancy-array}
+\newcommand{\pcs}{potentially colliding set}
+\newcommand{\lck}{lock-index-array}
+\newcommand{\cda}{corner duplicates array}
+\newcommand{\pqb}{particle quantity benchmark}
+\newcommand{\pcd}{particle collision density}
+\newcommand{\cfb}{collision fraction benchmark}
+\newcommand{\dup}{duplicates testing}
+\newcommand{\pcf}{particle cell fraction}
+\newcommand{\On}{$\mathcal{O}(N)$}
+\newcommand{\Onsq}{$\mathcal{O}(N^2)$}
+\newcommand{\jb}[1]{\textcolor{teal}{#1}}
+\newcommand{\mmrr}{\textit{\textbf{$mmrr$}}}
+\newcommand{\arr}{\textit{\textbf{$arr$}}}
+\newcommand{\arrg}{\textit{\textbf{$arr_G$}}}
+\newcommand{\arrc}{\textit{\textbf{$arr_C$}}}
+\newcommand{\arrt}{\textit{\textbf{$arr_T$}}}
+
+\usepackage{multicol}
+\usepackage{array, booktabs}%
+\usepackage{numprint}
+ \npthousandsep{,}
+\usepackage{graphicx}
+% Subcaption for subplot
+\usepackage{subcaption}
+% make cells in tables
+\usepackage{makecell}
+\usepackage{xfrac}
+\usepackage{calc}
+\usepackage{ifthen}
+
+\newcommand{\checkfor}[1]{%
+	\ifcsname#1\endcsname%
+		\csname #1\endcsname
+	
+	\else%
+	('#1' does not exist)%
+	\fi%
+}
+
+\newcommand{\checkcommand}[1]{%
+	\@ifundefined{#1}{%
+		% Action if the command does not exist
+		Command \texttt{\string#1} is not defined.%
+	}{%
+		% Action if the command exists
+		\csname #1\endcsname % This will execute the command
+	}%
+}
+%\input{inc/LatexValsDataBase.tex}
+
+\makeatletter
+    \let\@internalcite\cite
+    \def\cite{\def\citeauthoryear##1##2{##1, ##2}\@internalcite}
+    \def\shortcite{\def\citeauthoryear##1{##2}\@internalcite}
+    \def\@biblabel#1{\def\citeauthoryear##1##2{##1, ##2}[#1]\hfill}
+\makeatother
+\usepackage[utf8]{inputenc}
+
+
+\begin{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\PaperNumber{TFEC-2027-66931}
+\title{GPU RESIDENT PARTICLE COLLISION DETECTION
+AND APPLICATIONS
+}
+%For at least  authors with different addresses, use instead the following commands
+\corrauthor[1]{Jackie Bell}
+\corremail{jb2ndr@ufl.edu}
+% \doi{http://dx.doi.org/10.1615/TFE2020C.XXX.XXX}
+\address[1]{University of Florida, Department of Mechanical and Aerospace Engineering, Gainesville, FL 32609}
+
+% End information for at least  authors with different addresses
+% For authors with the same post address,
+%\corrauthor{First A. Author}
+%\corremail{f.author@affiliation.com}
+%\fax{1 222 555-876}
+%\phone{1 222 555-1234}
+%\author{Second B. Author, Jr.}
+%\address{Department of Chemistry and Courant, Institute of Mathematical Sciences, New York, NY 10012, USA}
+% End commands for all authors with the same address
+\abstract{Graphical particle collision detection (gPCD) is a GPU-resident method for detecting overlaps in large systems of spherical particles. A Vulkan vertex shader constructs uniform-grid occupancy lists during the particle draw, and a compute shader uses the lists to identify contacts. The Field Particle Method (FPM) uses these contacts to advance particle states, with each compute invocation updating only its source particle. A collision-detection and rendering benchmark on an NVIDIA RTX 3500 Ada Generation Laptop GPU processed 11.09 million particles in approximately 84.5 ms, corresponding to 131 million particles per second. A separate simulation of approximately 60,000 particles in a converging--diverging nozzle demonstrates velocity-direction and penetration-depth visualizations of the resulting flow structures.
+}
+
+\keywords{ particle collision detection; GPU graphics pipeline; uniform grid; discrete particle simulation; source-owned dynamics; converging--diverging nozzle}
+
+\maketitle
+
+\input{ConferencePaper}
+
+%% References without bibTeX database:
+
+%\begin{thebibliography}{-8}
+%small{
+% \bibitem must have the following form:
+
+%\bibitem[{}]{key}
+
+%...
+%}
+%\end{thebibliography}
+
+%% References with bibTeX database:
+%\bibliographystyle{nar}
+%\bibliographystyle{ieeetr}
+%\bibliographystyle{TFEC_Bibliography_Style}
+%\bibliographystyle{bs}
+
+%\bibliography{References}
+
+
+\end{document}

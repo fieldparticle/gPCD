@@ -1,0 +1,533 @@
+% !TeX root = main.tex
+\newpage
+\section{Boundary-Space Lighting}
+
+\subsection{Purpose}
+
+Boundary-space lighting is the active surface-lighting direction for
+\texttt{LightingBall}.  Its purpose is to let photons light part of an
+analytic or implicit surface without turning the moving photon point into the
+visible lighting result.
+
+The current model separates responsibilities:
+\begin{itemize}
+    \item particles carry motion, identity, and collision/debug state;
+    \item materials provide source color and debug visibility settings;
+    \item boundary markers make analytic surface regions discoverable;
+    \item \texttt{BoundaryLightRecord} stores persistent cell/surface
+          ownership and debug color;
+    \item \texttt{LightingSurfaceVertex.light} stores visible surface color;
+    \item the renderer displays interpolated lighting-surface vertex color.
+\end{itemize}
+
+This keeps photons as transport/debug particles while allowing a surface region
+to remain lit after contact.
+
+\subsection{Cell-Owned To Surface-Vertex State}
+
+The first Vulkan proxy-kernel implementation stored one lighting record per
+boundary particle.  That proved the contact-to-light path, but sparse boundary
+markers produced point-like circles, fan-out, and visible gaps.  The next
+Vulkan model stored lighting by spatial cell.  That proved surface ownership,
+but rectangle-wall shadows were visibly quantized by cell boxes.
+
+The active visible model is now:
+\begin{verbatim}
+photon hits analytic surface
+analytic contact maps to surface space
+LightingSurface[vertex_id].light stores visible deposited color
+renderer interpolates that color across OBJ triangles
+\end{verbatim}
+
+The boundary marker keeps its base material identity and broad-phase locality
+role.  The visible light state is separate resource state:
+\begin{verbatim}
+material_id                      = base surface material
+LightingSurface[vertex].light.rgb = persistent visible light
+LightingSurface[vertex].light.w   = valid flag
+\end{verbatim}
+
+Each cell record also carries surface ownership metadata:
+\begin{verbatim}
+BoundaryLight[cell_id].normal_material.xyz = surface normal
+BoundaryLight[cell_id].normal_material.w   = material_id
+BoundaryLight[cell_id].ids.x               = cell_id
+BoundaryLight[cell_id].ids.y               = surface_type
+BoundaryLight[cell_id].ids.z               = surface_id / wall_flag
+\end{verbatim}
+Cells that do not contain a known renderable surface use
+\texttt{surface\_type=NONE}.  Cells near the configured lighting sphere use
+\texttt{SPHERE/LIGHTING\_BALL\_WALL\_FLAG}.  Cells near a finite rectangle
+wall use \texttt{RECTANGLE\_WALL/wall\_flag}.  This remains useful for
+surface ownership and debug inspection, while the active visible wall and
+sphere surfaces render from \texttt{LightingSurfaceVertex.light}.
+
+\subsection{Photon Hit Rule}
+
+The first rule is intentionally simple:
+\begin{verbatim}
+photon hits surface
+surface vertex span = lookup(surface_type, surface_id)
+nearby surface vertices receive visible deposited color
+\end{verbatim}
+
+The color does not clear every compute frame.  It persists until another photon
+updates the same surface vertices.  This is still a color-state rule, not an additive
+energy-accumulation rule.
+
+Because the first model sets color instead of adding energy, no atomic add is
+required.  If two photons write the same surface vertex in the same compute
+dispatch, the first implementation accepts last-writer-wins or current
+component-wise maximum behavior.  If later work needs additive light
+transport, atomic accumulation can be introduced as a separate, deliberate
+feature.
+
+\subsection{Analytic Sphere Surface}
+
+For \texttt{LightingBall}, photon contact is evaluated against the analytic
+sphere, not against the marker particles.  When a photon contacts the sphere,
+the compute shader uses the analytic contact normal to find nearby vertices in
+the matching OBJ-backed sphere surface:
+\begin{verbatim}
+hitPoint = LIGHTING_BALL_CENTER + contactNormal * LIGHTING_BALL_RADIUS
+surfaceObject = lookup(SPHERE, LIGHTING_BALL_WALL_FLAG)
+nearby sphere vertices receive visibleDeposit
+\end{verbatim}
+
+The lighting sphere mesh is render geometry only.  Python generates the OBJ
+surface from the configured \texttt{scene\_model} sphere and
+\texttt{ResourceLightingSurface} loads it into the shared
+\texttt{LightingSurfaceVertex} buffer:
+\begin{verbatim}
+LightingSurfaceVertex.pos.xyz = sphere world position
+LightingSurfaceVertex.normal_flag.xyz = sphere normal
+LightingSurfaceVertex.light = persistent visible light
+\end{verbatim}
+
+Earlier Vulkan versions colored the sphere by looking up
+\texttt{BoundaryLightRecord} cells from each fragment.  That path is retained
+only as ownership/debug state.  The active visible sphere path draws
+interpolated \texttt{LightingSurfaceVertex.light}, matching the wall surface
+path.
+
+\subsection{Point-List And Surface Rendering}
+
+The ordinary particle/debug pass still uses:
+\begin{verbatim}
+inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
+\end{verbatim}
+
+That pass remains useful for photons and particle diagnostics.  It is not the
+final surface canvas.  \texttt{ParticleLighting} now also has a
+lighting-specific surface pass for \texttt{LightingBall}.  The mesh used by
+that pass is render geometry only; collision remains analytic, and the
+generated boundary markers remain broad-phase locality records.
+
+The lighting surface pass is parameterized by surface identity through the
+loaded \texttt{LightingSurfaceVertex} metadata.  A sphere surface carries
+\texttt{SPHERE/surface\_id}; a rectangle wall surface carries
+\texttt{RECTANGLE\_WALL/surface\_id}.  The fragment shader draws the
+interpolated vertex light already selected by the vertex input rather than
+resampling the cell-owned debug buffer.
+
+\subsection{Vulkan Implementation}
+
+The Vulkan version uses the existing record name:
+\begin{verbatim}
+struct BoundaryLightRecord {
+    vec4 rgb_valid;
+    vec4 normal_material;
+    uvec4 ids;
+};
+\end{verbatim}
+
+The buffer is owned by \texttt{ResourceLighting.cpp}, sized as
+\texttt{CellAryW * CellAryH * CellAryL}, and bound at descriptor binding 8
+only for the \texttt{ParticleLighting} application.  Basic particle
+applications remain on \texttt{FPM.*} and do not see this resource.
+
+\texttt{FPML.comp} is the lighting compute schedule.  The current visible
+surface path deposits into \texttt{LightingSurfaceVertex.light} records, with
+\texttt{BoundaryLight[cell\_id]} retained as surface ownership and debug
+state.  The lighting compute path reads material optical fields from the
+generated \texttt{MaterialProperty} table.  In particular,
+\texttt{photonCoupling} controls the fraction of normal-aligned photon
+strength accepted by a surface, \texttt{photonMinRelativeMass} controls the
+remaining-strength death threshold, and \texttt{photonSurfaceBehavior}
+selects the photon/surface rule.  These GLSL fields are generated from the
+cfg names \texttt{photon\_coupling},
+\texttt{photon\_min\_relative\_mass}, and
+\texttt{photon\_surface\_behavior}; they must not be hardcoded in
+\texttt{FPML.comp}.
+
+\texttt{ResourceLighting.cpp} initializes one record per cell and marks
+whether that cell is owned by no surface, the lighting sphere, or a
+configured rectangle wall.  Sphere ownership is assigned by testing distance
+from the cell center to the configured sphere radius.  Rectangle wall
+ownership is assigned by projecting the cell center onto the wall plane,
+checking the distance to the plane, and then checking the projected point
+against the wall's \(u/v\) extents.
+
+\texttt{BoundaryLight.vert} passes surface coordinates and the active render
+surface identity to \texttt{BoundaryLight.frag}.  Sphere and rectangle wall
+surfaces now come from \texttt{ResourceLightingSurface}, a lighting-only
+resource that reads \texttt{lighting\_surface\_objects}, loads the configured
+object-specific OBJ files, and fills one combined surface-vertex buffer.  The
+Python generator may also write combined OBJ files for Blender inspection, but
+Vulkan runtime surface entries must point at per-object files.  If two
+\texttt{lighting\_surface\_objects} entries load the same multi-object OBJ,
+the loader cannot select one named OBJ object and may duplicate or mistag
+surface vertices.  The surface buffer uses:
+\begin{verbatim}
+struct LightingSurfaceVertex {
+    vec4 pos;          // xyz world position, w surface_id
+    vec4 normal_flag;  // xyz normal, w material_id
+    vec4 light;        // rgb, valid; compute writes this
+    vec4 meta;         // local_u, local_v, vertex_id, surface_type
+};
+\end{verbatim}
+and is bound as both a graphics vertex buffer and compute-visible storage
+buffer for the \texttt{ParticleLighting} application.  The wall render path
+and the sphere render path both read interpolated vertex light from this
+buffer.  \texttt{ShaderObj.cpp} also generates
+\texttt{LIGHTING\_SURFACE\_OBJECTS} metadata from
+\texttt{lighting\_surface\_objects}; each entry carries
+\texttt{surfaceType}, \texttt{surfaceID}, \texttt{materialID},
+\texttt{vertexOffset}, \texttt{vertexCount}, \texttt{indexCount},
+\texttt{initialSurfaceColor}, and \texttt{depositRadius}.
+\texttt{depositRadius} is a per-object smoothing knob: zero preserves the
+automatic mesh-step splat size, while a positive value widens the local
+visible deposit footprint for that surface.  Rectangle-wall analytic geometry
+remains separate and is used only for collision/deposit projection.
+Since compute updates lighting surfaces that graphics reads as vertex input,
+the \texttt{ParticleLighting} compute-finished wait includes vertex input,
+vertex shader, and fragment shader stages.
+
+\subsection{OBJ-Backed Surface Vertex Lighting}
+
+The absorbing rectangle wall exposed a limitation of pure cell-owned render
+color: a circular photon stream looked square because the visible result was
+snapped to cell boxes.  The active implementation keeps
+\texttt{BoundaryLightRecord} as the stable surface ownership/debug deposit,
+but writes visible wall and sphere color into the
+\texttt{LightingSurfaceVertex.light} field.
+
+For an absorbing wall hit, \texttt{FPML.comp} now:
+\begin{enumerate}
+    \item computes the grayscale deposited light from incidence,
+          \texttt{photon\_coupling}, and current photon relative mass;
+    \item projects the hit point into the wall's local \(u/v\) coordinates;
+    \item finds nearby vertices inside the matching OBJ-backed wall surface;
+    \item writes a small weighted splat into nearby wall mesh vertices; and
+    \item retires the photon for \texttt{ABSORB} material behavior.
+\end{enumerate}
+
+For a lighting-ball sphere hit, \texttt{FPML.comp} maps the analytic contact
+normal to nearby vertices in the OBJ-backed sphere surface and writes
+\texttt{LightingSurfaceVertex.light}.  The sphere and wall fragment paths
+therefore draw the same kind of interpolated vertex light.  This lets the
+surfaces use ordinary triangle interpolation to soften the footprint without
+making the moving photon point the final visible lighting result.  Vulkan now
+builds the runtime lighting surfaces as indexed geometry with shared vertices,
+using the OBJ positions, normals, and texture coordinates together with the
+\texttt{*.mesh.cfg} sidecar indices.  The sidecar is the shader/runtime count
+contract: it carries top-level \texttt{vertex\_count} and per-object
+\texttt{vertex\_count}, \texttt{index\_count}, and \texttt{indices}.  This
+lets an edited Blender OBJ, such as \texttt{UFBall.obj} with text on the
+sphere, become the visible Vulkan lighting surface without regenerating and
+overwriting the OBJ.
+
+For the current \texttt{LightingBall\_Vk} visual baseline, the sphere sidecar
+is intentionally back at \(32\times64\): \(2112\) vertices, \(11904\) indices,
+and \(3968\) triangles.  The prior \(64\times128\) refresh changed the
+lighting-surface sampling grid and Blender inspection mesh at the same time.
+While the front/back boundary divots are being isolated, the configured
+surface resolution, editable \texttt{UFBall.obj}, \texttt{UFBall.mesh.cfg},
+generated \texttt{.tst}, and generated shader metadata should all remain on
+the same \(32\times64\) contract.
+
+An attempted follow-up split the visible light state into a separate shared
+\texttt{LightingSurfaceNode} SSBO and made render vertices point at shared
+node ids.  That path was backed out.  It introduced a second writable/readable
+graphics resource and a new descriptor/synchronization contract, but the
+shadow wall and reflection path did not remain correct and the performance
+cost increased.  The active model therefore remains the simpler single
+\texttt{LightingSurfaceVertex} buffer where compute writes
+\texttt{LightingSurfaceVertex.light} and graphics reads the same vertex
+record.
+
+\subsection{Material Surface Behaviors}
+
+Vulkan material behavior now matches the Python photon-contact model:
+\begin{itemize}
+    \item \texttt{NONE}: no light deposit and no photon reflection;
+    \item \texttt{SURFACE\_COLOR}: deposit the hit surface material color,
+          reduce photon mass, and reflect the photon if it survives;
+    \item \texttt{ABSORB}: deposit grayscale energy and retire the photon;
+    \item \texttt{REFLECT}: for reflection photons, deposit the photon's
+          current payload color onto the reflecting surface and retire the
+          photon.
+\end{itemize}
+
+The configuration item is:
+\begin{verbatim}
+photon_surface_behavior = "SURFACE_COLOR";
+\end{verbatim}
+and the generated Vulkan material exporter also accepts numeric values for
+compatibility.  Active cfg files should use the string names.
+
+\subsection{Python Reference}
+
+Python remains the behavioral reference for photon contact and material color
+selection.  Its renderer may still use existing boundary markers as a coarse
+visual approximation, but the Vulkan target is OBJ-backed surface-vertex
+lighting.  The Python model should not reintroduce the retired
+\texttt{BoundaryLightSample}/\texttt{BoundaryLightState} current/filter path or
+make the photon point itself the final visible surface lighting.
+
+Python generates debug surface meshes for \texttt{LightingBall}.  The OBJ
+files are inspection artifacts and Vulkan lighting-surface input, not runtime
+particle data.  They are generated from the same cfg values used for Vulkan:
+\begin{itemize}
+    \item \texttt{scene\_model} sphere center, radius, material id, surface
+          id, and optional \texttt{sphere\_lat\_segments}/
+          \texttt{sphere\_lon\_segments};
+    \item \texttt{scene\_model} rectangle origin, axes, extents, normal,
+          material id, surface id, and optional
+          \texttt{rectangle\_u\_segments}/\texttt{rectangle\_v\_segments}.
+\end{itemize}
+This gives a direct debugging loop:
+\begin{verbatim}
+Python cfg -> .tst/.bin -> Vulkan runtime
+Python cfg -> .obj      -> Blender inspection
+\end{verbatim}
+If Blender shows the intended surface mesh but Vulkan does not, the defect is
+in Vulkan resource binding, shader layout, or draw order.  If the OBJ is
+wrong, the defect is in generation or configuration.
+
+\subsection{Incidence-Weighted Deposit}
+
+The first spectral step is active on top of the surface-vertex path.  Material
+configuration now exports:
+\begin{verbatim}
+spectral_response = [r, g, b];
+spectral_emission = [r, g, b];
+\end{verbatim}
+
+The generated Vulkan material record still uses the transitional ABI name:
+\begin{verbatim}
+vec4 spectralResponseEnergy;  // rgb + reserved/ignored
+vec4 spectralEmission;        // rgb + reserved
+\end{verbatim}
+Only \texttt{spectralResponseEnergy.rgb} is active.  The old
+\texttt{photon\_energy} cfg field is retired; photon strength is the current
+relative mass stored in \texttt{P[SourceID].parms.x}.
+
+During photon deposit, \texttt{FPML.comp} computes:
+\[
+    I =
+    \max \left(0, -\hat{\mathbf v}_{p} \cdot \hat{\mathbf n}_{s}\right)
+\]
+and writes:
+\[
+    \mathbf C_{\mathrm{visible}} =
+    m_p I
+    \mathbf S_{\mathrm{photon}}
+    \mathbf R_{\mathrm{surface}}
+    \mathbf E_{\mathrm{surface}} .
+\]
+Here \(m_p\) is the photon's current relative mass/strength.
+
+The behavior-specific result is written to
+\texttt{LightingSurfaceVertex.light} for visible OBJ-backed surfaces.
+\texttt{BoundaryLight[cell\_id].rgb\_valid} may still be updated as
+ownership/debug state, but it is no longer the primary visible surface result.
+The render state does not need to know how the color was produced.  It only
+draws the current persistent visible color for each lighting-surface vertex and
+relies on ordinary triangle interpolation between those vertices.
+
+\subsection{FPML Profiling Switches}
+
+The lighting compute path now has compile-time switches for profiling
+surface-light cost without changing the visible model architecture:
+\begin{verbatim}
+FPML_ENABLE_SURFACE_DEPOSIT
+FPML_ENABLE_SPHERE_DEPOSIT
+FPML_ENABLE_WALL_DEPOSIT
+FPML_ENABLE_REFLECTION_PICKUP
+FPML_PROFILE_COUNTERS
+\end{verbatim}
+
+These switches belong to \texttt{FPML.comp}; the base \texttt{FPM.*} shader
+family remains lighting-free.  The first manual profiling pass used the
+\texttt{LightingBall} debug build and measured approximate one-second FPS
+from the existing application frame report:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Case & Enabled Path & Approximate FPS \\
+\midrule
+1 & photons move, no surface deposit & 1000 \\
+2 & wall deposit only & 1000 \\
+3 & sphere deposit only & 300 \\
+4 & reflection pickup plus wall deposit & 1000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+This isolates the current performance loss to sphere surface deposit.  Photon
+motion, wall vertex deposit, and reflection pickup are not the limiting cost
+in this measurement.  The next optimization should therefore target
+\texttt{DepositLightingSurfaceSphereVertexSplat} and keep the wall and
+reflection paths unchanged while it is being tested.
+
+\subsection{Reflecting Wall Sampling}
+
+The reflecting wall is now confirmed to receive updated rectangle mesh
+density from Python generation.  Increasing
+\texttt{rectangle\_u\_segments}/\texttt{rectangle\_v\_segments} rewrites the
+generated wall OBJ and updates the Vulkan metadata, but it does not by itself
+guarantee a smoother reflected image.  In the current path, wall geometry is
+the display grid while reflection quality is controlled by the photon hit
+distribution and the wall deposit filter.
+
+The sphere looks smoother because its lighting path is addressed in
+normal/angular space and spreads deposits across neighboring sphere
+vertices.  The reflecting wall is flat and axis-aligned, so regular photon
+sampling, wall splat radius, and cell-grid writes are more visible.  When
+wall triangles were increased further, the reflection developed thinner
+lines and smaller jagged edges.  That indicates the wall was resolving an
+unsmoothed sampling pattern, not lacking renderable vertices.
+
+The SSBO light-map experiment changed where the wall stores reflected light,
+but it did not automatically make the reflection a filtered image.  A photon
+hit still maps to a discrete wall cell, and the fragment shader reads that
+cell value from an SSBO.  Unlike a sampled Vulkan texture, an SSBO array does
+not provide bilinear filtering.  If each hit overwrites or fills one map cell,
+the visible reflection edge can remain square even though fragments are drawn
+per pixel.  The stored light field is quantized before final rasterization.
+
+The next filtering direction is therefore not more wall triangles.  It is to
+deposit each reflection hit into neighboring wall-map cells with weights, or
+to have the fragment shader explicitly blend the four nearest SSBO cells.
+If the wall light map is later converted to an actual sampled texture, Vulkan
+sampler filtering can provide this interpolation directly.
+
+The current reflection-image experiment adds a second reflecting-wall buffer:
+\texttt{ReflectingWallPhotonSplat[]}.  \texttt{ResourceLightingReflectingWall}
+owns this buffer beside the wall light-map SSBO.  It is bound as a storage
+buffer for compute and as a point-vertex buffer for graphics.  A separate
+point pipeline draws these records as soft \texttt{gl\_PointCoord} disks with
+additive blending, while the sphere and wall surfaces remain triangle
+geometry.  This does not require a separate render subpass; it only requires
+a separate graphics pipeline and draw call.
+
+The first CPU-seeded test proved the point pipeline by drawing five soft
+orange disks across the reflecting wall.  The first compute test exposed a
+descriptor-container bug: multi-binding resources had all layout bindings
+registered, but only descriptor write zero was updated.  Updating every
+descriptor write connected binding \texttt{11} to the splat buffer.  Compute
+then produced visible splats.
+
+The splat storage rule matters.  Indexing splats by
+\texttt{SourceID \% count} left large missing regions because the drawable
+slots were particle-owned rather than wall-space-owned.  Indexing the splat
+by the reflecting-wall \texttt{texelIndex} filled those spaces and showed a
+ghost-like reflection, but it also exposed a zebra pattern.  The zebra
+pattern showed that texel-indexed point sprites were still an image-SSBO
+display, not a true photon-hit display.
+
+The successful splat rule makes the drawable splat slots
+particle-owned by indexing \texttt{ReflectingWallPhotonSplat[]} with
+\texttt{SourceID}.  The splat buffer capacity is now independent of the
+reflecting-wall light-map resolution and defaults to \texttt{num\_particles +
+1}.  The old \texttt{ReflectingWallLightMap[]} SSBO can still be written as a
+diagnostic image buffer, but its fragment display is hidden and it is no
+longer the visible reflection path.  The visible reflecting-wall image is now
+the wall's base triangle color plus soft, additive, per-photon point splats.
+This makes \texttt{ReflectingWallLightMap[]} a cleanup candidate unless a
+future fragment-sampled wall image is restored.
+
+The FPML wall-lighting schedule keeps this path marker-owned for photons.
+When a photon source finds a boundary marker, it evaluates the analytic wall
+segment for that marker, suppresses duplicate wall flags for the current
+source, and applies the material behavior immediately.  Ordinary particles do
+not use the marker as physical wall geometry; they only use the marker to
+gate the later source-owned configured-wall contact scan.  This split is
+required because the source-owned contact refactor that improved CD-nozzle
+wall dynamics can otherwise skip the tiny photon wall-lighting events that
+drive shadow and reflection splats.
+
+The basic reflecting-wall visual system is now in place.  The wall triangle
+pass applies a glass display treatment from cfg values:
+\texttt{glass\_tint}, \texttt{reflection\_gain}, and
+\texttt{fresnel\_strength}.  \texttt{glass\_tint} gives the receiver a smoky,
+partially transparent surface identity, \texttt{reflection\_gain} boosts the
+photon payload written into splats, and \texttt{fresnel\_strength} adds a
+small view-angle sheen.  This compositing made the same soft splats read as a
+reflection rather than as dust or ordinary wall illumination, and it also
+visually smooths the remaining edge roughness without adding wall geometry.
+
+The current useful baseline is:
+\begin{verbatim}
+reflecting_wall_light_map = {
+  enabled = true;
+  surface_id = 3000;
+  width = 64;
+  height = 64;
+  splat_radius = 10.0;
+  splat_alpha = 0.06;
+  glass_tint = [0.08, 0.12, 0.14, 0.35];
+  reflection_gain = 1.5;
+  fresnel_strength = 0.25;
+};
+\end{verbatim}
+
+\subsection{Next Lighting Behaviors}
+
+The current milestone proves the complete basic behavior chain and the
+reflecting-wall visual composition:
+\[
+    \textrm{front photon stream}
+    \rightarrow
+    \textrm{sphere pickup/deposit}
+    \rightarrow
+    \textrm{reflection photon payload}
+    \rightarrow
+    \textrm{reflecting wall deposit}
+    \rightarrow
+    \textrm{absorbing wall interaction}
+    \rightarrow
+    \textrm{glass wall plus photon splats}.
+\]
+
+The next work should refine behavior in this order:
+\begin{enumerate}
+    \item smooth the visible OBJ-backed vertex-light result without changing
+          the photon transport rule;
+    \item profile the slowdown that occurs when dense photons begin writing
+          surface vertices;
+    \item refine absorbing and shadow-surface brightness;
+    \item refine reflection payload strength and transport diagnostics.
+\end{enumerate}
+
+These behaviors should extend the current
+\texttt{LightingSurfaceVertex.light} path before introducing additive
+accumulation, temporal filtering, or directional specular storage.
+
+\subsection{Decision}
+
+The active Vulkan path is:
+\[
+    \textrm{photon hit}
+    \rightarrow
+    \textrm{incidence-weighted spectral deposit}
+    \rightarrow
+    \textrm{persistent OBJ surface-vertex color}
+    \rightarrow
+    \textrm{ordinary interpolated surface color}.
+\]
+
+This preserves the useful lesson from the earlier surface-cell idea: lighting
+must belong to surface space.  The current implementation achieves that without
+making the visible boundary particles carry the final surface color.

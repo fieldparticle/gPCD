@@ -1,0 +1,28 @@
+
+Software and Systems Engineer and Architect. GPU computing with Vulkan, glsl, C++. Scientific visualization, simulation.
+
+GPU-Resident Particle Collision Detection (gPCD)                                                   
+
+	Designed and built a GPU-resident collision-detection architecture for large 
+	discrete particle systems, using the GPU graphics pipeline for broad-phase 
+	occupancy generation and GPU compute for narrow-phase 
+	evaluation.
+
+	Achieved exact collision detection across 11,088,896 particles 
+	in ~84.17 ms per simulation step (~131M particle interactions/sec, ~7.62 ns/particle) 
+	on a single NVIDIA RTX 3500 Ada Generation laptop GPU.
+
+	Implemented entirely in C++, Vulkan, and GLSL, with simulation state, locality search, 
+	and collision/contact processing kept resident on the GPU.
+	
+	
+	
+Field Particle Method (FPM)
+	
+	Developing a geometry-driven, purely geometric method for locally discrete, interpenetrating 
+	particle dynamics,modeling emergent collective behavior without energy as a state variable.
+	
+	Demonstrated converging-diverging nozzle flow, choking behavior, particle reservoirs, 
+	and analytic boundary interactions.
+
+	GPU implementation in C++, Vulkan, and GLSL.

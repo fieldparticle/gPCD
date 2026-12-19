@@ -3,7 +3,7 @@ and sequentially ordered particle occupancy (blue circles). Sequential
 ordering consistently produces lower execution times throughout the
 evaluated particle range. At the largest benchmark configuration,
 random ordering incurs an execution-time penalty of approximately
-\nc{Locality Penalty}, demonstrating the importance of memory locality
+ $2.15~\mathrm{ms}$, demonstrating the importance of memory locality
 despite identical algorithmic complexity.
 
 (b) Log--log throughput as a function of particle count for the total

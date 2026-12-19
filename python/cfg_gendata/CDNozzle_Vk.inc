@@ -8,13 +8,13 @@
 // particle packing, and wall-contact parameters. The generated data path uses
 // this include to create:
 //
-//   - C:/_DJ/gPCDData/examples/CDNozzle_Vk.bin
+//   - J:/gPCDData/examples/CDNozzle_Vk.bin
 //       Binary particle data consumed by the Vulkan app.
 //
-//   - C:/_DJ/gPCDData/examples/CDNozzle_Vk.tst
+//   - J:/gPCDData/examples/CDNozzle_Vk.tst
 //       Runtime configuration consumed by the Vulkan app.
 //
-//   - C:/_DJ/gPCD/vulkan/sim/CDNozzle/CDNozzle_Vk.obj
+//   - J:/gPCD/vulkan/sim/CDNozzle/CDNozzle_Vk.obj
 //       Visual wall/boundary geometry.
 //
 // Function walls are the physical wall model. Boundary particles generated
@@ -67,7 +67,7 @@ output_file_prefix = "CDNozzle_Vk";
 
 // Visual wall mesh path. This OBJ is for display/inspection. It is not the
 // source of physical wall contact; curve_wall_segments below are.
-obj_file_name = "C:/_DJ/gPCD/vulkan/sim/CDNozzle/CDNozzle_Vk.obj";
+obj_file_name = "J:/gPCD/vulkan/sim/CDNozzle/CDNozzle_Vk.obj";
 
 // Python preview zoom used by the generated plotting/viewing path.
 zoom = 5.5;
