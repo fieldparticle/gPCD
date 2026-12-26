@@ -1,5 +1,7 @@
 Current status:
-Final Update before move to HP
+Moving to HP
+	Creating install files so that once gPCD is checked out we can 
+	automatically install all dependencies
 
 Code Changes:
 	

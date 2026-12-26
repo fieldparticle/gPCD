@@ -2,7 +2,7 @@ import ctypes
 from ctypes import wintypes
 from pathlib import Path
 
-import libconf
+import gbase.libconf
 
 
 def _load_monitor_configuration():

@@ -10,6 +10,7 @@ print(cwd)                          #
 #sys.path.append(shrddir)           
 #shrddir = cwd + "\\python\\test"                            #
 #sys.path.append(shrddir)           
+#sys.path.insert(0, r"J:\gPCD")
 import getpass                                                #
 #print(getpass.getuser())                                      #
 guser = getpass.getuser()                            #

@@ -5,15 +5,20 @@ import io
 import inspect
 import shutil
 from collections import OrderedDict
-
+from pathlib import Path
 
 class ConfigUtility:
     lvl = 100
     def Create(self,LogObj,CfgFileName):
         self.log = LogObj
         #self.log.log(self,"gPCD into Create.");
-        self.CfgFileName = CfgFileName
+        path = Path.cwd()
+        self.CfgFileName = path / CfgFileName
+      
+        print(self.CfgFileName)
+        
         self.configPath = self.CfgFileName
+        
         self.config = self.open_log(self.configPath)
         self.log.log(self,"Successfully Loaded Config File.")       
             

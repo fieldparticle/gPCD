@@ -11,7 +11,7 @@ from base.VerAForceDynamicsBase import ForceDynamics as VerAForceDynamics
 from base.Reporting import Reporting
 from base.InLineTest import InLineTest
 #from gbase import libconf
-import io, libconf
+import io, gbase.libconf
 from gbase.utilities import get_cell_dimensions, hsv_angle
 from gbase.MonitorSelection import preferred_window_position
 from gbase.FunctionWall import bounds as wall_bounds

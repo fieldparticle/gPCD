@@ -1,8 +1,8 @@
 import subprocess, os
 
 from PyQt6.QtWidgets import QGridLayout, QLineEdit,QDialog,QLabel,QPushButton,QWidget
-from PyQt6.QtPdf import QPdfDocument
-from PyQt6.QtPdfWidgets import QPdfView
+#from PyQt6.QtPdf import QPdfDocument
+#from PyQt6.QtPdfWidgets import QPdfView
 from PyQt6.QtCore import QPoint
 import time
 class LatexPreview():

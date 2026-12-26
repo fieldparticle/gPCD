@@ -1,0 +1,11 @@
+pyQt6
+matplotlib
+subprocess
+importlib
+pandas
+scipy
+num2alpha
+PyQt6-Pdf
+mpl_interactions
+plotly
+pygame
