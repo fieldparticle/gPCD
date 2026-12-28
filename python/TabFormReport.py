@@ -33,6 +33,7 @@ class TabFormReport(QTabWidget):
     CfgFile = ""
     texFileName = ""
     hasConfig = False
+    has_data = False
     itemcfg = ConfigUtility("Latex Class")
     data_container = None
     latex_container = None
@@ -42,6 +43,7 @@ class TabFormReport(QTabWidget):
     ObjName = ""
     ltxObj = None
     terminal  = None
+
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -383,8 +385,12 @@ class TabFormReport(QTabWidget):
         self.log = self.bobj.log
         self.log.log(self,"TabFormLatex finished init.")
         self.log.log(self,"TabFormLatex started Create.")
-        update_gpcd_data_pbqrt(self.bobj,self.cfg)
-        update_gpcd_data_pbqt(self.bobj,self.cfg)
+        try:
+            update_gpcd_data_pbqrt(self.bobj,self.cfg)
+            update_gpcd_data_pbqt(self.bobj,self.cfg)
+        except BaseException as e:
+                #self.log.log(self,e)
+                self.has_data = False
         try:
             self.setStyleSheet("background-color:  #eeeeee")
             self.tab_layout = QGridLayout()

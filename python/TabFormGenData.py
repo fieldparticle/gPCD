@@ -319,11 +319,12 @@ class TabGenData(QTabWidget):
         if self.refresh() == False:
             print("Config file error")
             return False
-        if not hasattr(self.gen_class, "refresh_lighting_sphere_mesh"):
-            self.log.log(self, "Selected generator does not support OBJ refresh.")
-            return False
-        os.system('cls' if os.name == 'nt' else 'clear')
-        self.gen_class.refresh_lighting_sphere_mesh()
+        #if not hasattr(self.gen_class, "refresh_lighting_sphere_mesh"):
+        #    self.log.log(self, "Selected generator does not support OBJ refresh.")
+        #    return False
+       # os.system('cls' if os.name == 'nt' else 'clear')
+        if hasattr(self.gen_class, "refresh_lighting_sphere_mesh"):
+            self.gen_class.refresh_lighting_sphere_mesh()
         return True
     #******************************************************************
     # Generate the data
@@ -741,9 +742,9 @@ class TabGenData(QTabWidget):
             self.ViewList.addItem(str(ii))
         self.log.log(self,"TabFormLatex finished Create.")        
         #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/GenDUP.cfg")
-        #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/GenPQBSequential.cfg")
+        self.load_item_cfg("J:/gPCD/python/cfg_gendata/GenPQBSequential.cfg")
         #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/GenPQBRandom.cfg")
-        self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/TwoParticleHorizontal.cfg")
+        #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/TwoParticleHorizontal.cfg")
         #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/TwoParticleAngled.cfg")
         #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/TestCompressor.cfg")
         #self.load_item_cfg("D:/_DJ/gPCD/python/cfg_gendata/TestReservoir.cfg")

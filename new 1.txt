@@ -1,0 +1,13 @@
+mkdir gPCDData
+cd gPCDData
+mkdir perfDataCFB
+mkdir perfDataCFBT
+mkdir perfDataDUP
+mkdir perfDataDUPT
+mkdir perfDataMMRR
+mkdir perfDataPCD
+mkdir perfDataPCDT
+mkdir perfDataPQB
+mkdir perfDataPQBR
+mkdir perfDataPQBRT
+mkdir perfDataPQBT

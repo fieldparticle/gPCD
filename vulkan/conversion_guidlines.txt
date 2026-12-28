@@ -1,0 +1,402 @@
+ParticleOnly conversion from Visual Studio to CMake
+==================================================
+
+Status: Steps 1 through 5 complete. Both x64 configurations built.
+Neither executable has been launched. Review the study paths before step 6.
+Scope: ParticleOnly and its required dependencies.
+Migration reference: make_legacy\ParticleOnly\ParticleOnly.vcxproj.
+The former make directory was renamed with its local project edits intact.
+Paths below are relative to vulkan unless a third-party path is specified.
+Keep the existing solution available until the generated one is verified.
+
+Generate the Visual Studio solution and projects
+------------------------------------------------
+Use CMake as the source of truth for project settings. Define the shared
+configure preset vs2026-x64 with these settings:
+
+    Generator              Visual Studio 18 2026
+    Architecture           x64
+    Toolset                v145,host=x64
+    Binary directory       build\vs2026-x64
+    Project and target     ParticleOnly
+    Configurations         Debug and Release only
+    Build presets          debug and release, both targeting ParticleOnly
+
+The generator requires CMake 4.2 or later. Visual Studio 2026 Community
+includes CMake 4.3.1 on this machine. The current PowerShell PATH does
+not expose cmake.exe. Have the scripts locate the bundled CMake through
+vswhere if a suitable cmake.exe is unavailable on PATH. Use the installed
+Windows SDK 10.0 family (currently 10.0.26100.0) without pinning the patch.
+
+For generation, use Generate.bat or run this from vulkan with CMake on PATH:
+
+    cmake --preset vs2026-x64
+
+Open build\vs2026-x64\ParticleOnly.slnx in Visual Studio 2026. CMake generates
+ParticleOnly.vcxproj and the required dependency projects in the build
+tree. Set ParticleOnly as the startup project with VS_STARTUP_PROJECT and
+set VS_DEBUGGER_WORKING_DIRECTORY to the absolute run\particleOnly path.
+The debugger passes studyFile followed by a quoted absolute path. The
+PARTICLE_STUDY_FILE cache entry defaults to sim\VerfPerf\VerfPerf.cfg,
+matching the study selected by both launch scripts. Override this FILEPATH
+in a local preset to select another study. The debugger still needs mps.cfg
+in its working directory because the application reads it before arguments.
+
+Runtime review for step 6
+-------------------------
+VerfPerf is the configurable debugger default. These paths in
+sim\VerfPerf\VerfPerf.cfg did not resolve during review:
+    gen_glsl_dir (line 100)
+        C:\_DJ\gPCD\vulkan\sim\VerfPerf
+    testfile (line 116)
+        J:\gPCDData\PerfDataPQBR\001CollisionDataSet4473856X2236928X85.tst
+    sphere_file (line 62)
+        J:\gPCD\vulkan\sim\BoundarySpheres\InventorSphere.obj
+Before launching either configuration, verify the generated shader
+directory and the data and geometry required by the selected mode.
+Alternatively set PARTICLE_STUDY_FILE to a verified study. Both launch
+scripts also reference the old C:\_DJ checkout. Step 5 builds only and
+does not validate these runtime paths.
+
+Solution organization
+---------------------
+Use source_group for source and header filters. Enable USE_FOLDERS and
+assign target FOLDER properties for this Visual Studio solution layout:
+
+    Applications
+        ParticleOnly
+    Dependencies
+        GLFW
+        Shaderc
+        glslang
+        SPIRV-Tools
+    CMake
+        ALL_BUILD
+        ZERO_CHECK
+
+Set PREDEFINED_TARGETS_FOLDER to CMake for generated utility projects.
+These are logical solution folders. Keep the source directories in place.
+
+Source and generated files
+--------------------------
+    CMakeLists.txt          Top-level project, tracked in Git
+    CMakePresets.json       Shared configuration and build presets, tracked
+    cmake/                  Shared dependency and compiler modules, tracked
+    make_legacy/            Temporary Visual Studio fallback during migration
+    CMakeUserPresets.json   Local path overrides, excluded from Git
+    build/                  Disposable generated files, excluded from Git
+    run/particleOnly/       Runtime executables and existing launch files
+
+Keep the solution, projects, filters, caches, intermediate files and
+dependency builds under build/. Keep local paths such as a custom dependency
+root in a user preset that inherits the shared preset. Verify Git ignores
+both build/ and CMakeUserPresets.json. A clean checkout with dependencies
+installed must regenerate the solution without local presets or IDE edits.
+The cache variable GPCD_THIRD_PARTY_ROOT defaults to ../../gPCD3rdParty
+relative to vulkan. To override it, set it in an inherited configure
+preset in CMakeUserPresets.json and invoke that preset by name.
+
+Legacy project and clean rebuild procedure
+------------------------------------------
+Keep make_legacy at the same depth so its relative source paths still resolve.
+The new build must work without reading this folder. Do not run the
+repository-wide cleanComit.bat to reset a CMake build.
+
+The batch files at the vulkan root call cmake\Project.ps1. They resolve
+paths from the script directory and stop on errors. The cleanup scripts
+accept only an empty build directory or the single vs2026-x64 tree with a
+matching CMake cache. Inspect partial or additional build trees manually.
+
+    Clean.bat
+        Run the generated clean target for Debug and Release, including
+        compiled dependencies. Keep the solution, projects and CMake cache.
+        Back up any executables to retain first. The clean target can
+        remove generated ParticleD.exe and ParticleR.exe from run\particleOnly.
+
+    CleanAll.bat
+        Close the generated solution and stop builds first. Remove only
+        the generated vulkan\build tree, including dependency binaries,
+        projects and caches. Treat an absent build directory as success.
+        Verify the absolute target is the build child of this project.
+        Refuse links, junctions or an unrecognized nonempty build tree.
+        Never accept an arbitrary deletion path or remove run or make_legacy.
+
+    Generate.bat
+        Configure with the shared Visual Studio x64 preset. Generate the
+        solution and projects without compiling or launching ParticleOnly.
+        Use the same preset and build directory as Clean.bat.
+
+For a fresh generation test, run CleanAll.bat followed by Generate.bat.
+Open the newly generated solution, build ParticleOnly in both configurations
+and verify the executables were rebuilt before launching them. CleanAll.bat
+leaves previous executables in run\particleOnly, so their presence alone
+does not establish a successful build. For a routine rebuild use Clean.bat
+and build in the existing solution.
+
+Preserve the CMake inputs, user presets, application sources, shaders,
+simulation data, runtime configuration and all third-party source trees,
+including the customized shaderc files, across every cleanup.
+
+Behavior to preserve
+--------------------
+- Windows x64, MSVC v145, C++17 and C for the bundled libconfig sources.
+- Preserve the x64 console application and MultiByte character set (_MBCS).
+  Use /W3, /sdl and C++ conformance mode. Generate linker debug information
+  for both configurations. Leave precompiled headers off.
+- Apply these definitions to ParticleOnly, keeping them local to the target:
+  GLFW_INCLUDE_VULKAN, VK_VERSION_1_3, YY_USE_CONST, WIN32, WIN64,
+  YY_NO_UNISTD_H, LIBCONFIG_EXPORTS, _CONSOLE and _CRT_SECURE_NO_WARNINGS.
+- Debug uses /MTd, a 10,000,000-byte stack reserve and ParticleD.exe.
+  Preserve disabled inlining, C++ RTTI and warning 4800 suppression.
+- Release uses /MT, PARTICLE_ONLY, NDEBUG and ParticleR.exe.
+  Keep /Gy, /Oi, /OPT:REF, /OPT:ICF and /LTCG:INCREMENTAL. The legacy
+  x64 Release project disables compiler whole-program optimization (/GL).
+- Keep both executables in run\particleOnly. Existing simulation scripts
+  launch from there and pass studyFile followed by the configuration path.
+- Preserve runtime shader compilation on every run, including command-line
+  arguments and the in-memory SPIR-V result. Do not replace, update, patch
+  or download shaderc during conversion.
+
+Installation reference
+----------------------
+Use ..\python\Install_gPCD.py and its helper install_utilities.py as the
+current reference for dependency setup. The installer defaults to J: and
+sets thirdptydir to the selected drive's \gPCD3rdParty directory.
+It clones GLFW, GLM, VMA, shaderc and shaderc's dependencies, then copies
+the custom compiler files listed below. It does not install the Vulkan SDK
+or build libraries. It also updates Python configuration and data paths,
+so do not invoke it from CMake. The clones use --depth 1 without pinned
+revisions.
+
+Dependency version record
+-------------------------
+After the first successful build, record the repository URL and full Git
+commit for GLFW, GLM, VMA, shaderc and every installed repository under
+shaderc\third_party. Include the Vulkan SDK version, the gPCD commit and
+the hashes of the three custom shaderc files. Record any other local edits
+so that a fresh installation can reproduce the working sources. Keep this
+record in Git outside build/. Compare it when reviewing dependency updates.
+
+Dependency inventory under J:\gPCD3rdParty
+-----------------------------------------
+[x] VMA\include\vk_mem_alloc.h exists. Updated both x64 Visual Studio
+    include paths from VulkanMemoryAllocator\include to VMA\include.
+[x] glfw contains CMakeLists.txt, include\GLFW\glfw3.h and glfw3native.h.
+    src\VulkanObj\Core.hpp uses <GLFW/glfw3.h> and <GLFW/glfw3native.h>.
+    Link the glfw target to supply its include directory.
+[x] glm and VulkanSDK are present. VulkanSDK\Lib\vulkan-1.lib exists.
+[x] GLFW will build from local sources. The old Visual Studio paths under
+    glfw\dbugout and glfw\build are unnecessary for CMake.
+[x] The customized shaderc sources are present. See the verification below.
+[x] Build customized shaderc from local sources in the ParticleOnly build
+    tree. No existing shaderc\build or shaderc\build_vcc is required.
+[x] Omit stb from CMake. The stb_image.h include in src\VulkanObj\Core.hpp
+    is commented out. STB_IMAGE_IMPLEMENTATION in VulkanObj.cpp has no
+    effect without that header. No stb API calls were found.
+[x] Omit tinyobjloader-release from CMake. ParticleOnly includes its own
+    OBJ parsing code in src_app\ParticleLighting\ResourceLightingSurface.cpp
+    (LoadLightingSurfaceObjRaw). No tinyobjloader includes or calls were
+    found. Both configurations built without stb or tinyobjloader.
+
+How the top-level CMake build manages dependencies
+-------------------------------------------------
+Configure once from vulkan. Building ParticleOnly in either x64 configuration
+must automatically build every required library for that configuration.
+No separate dependency configure, build or install commands are needed.
+
+1. Before adding targets, check the local source directories, the three
+   customized shaderc files below, the Vulkan SDK and the Python interpreter
+   required by shaderc. Report missing inputs with their expected paths.
+   Keep dependency acquisition in Install_gPCD.py.
+2. Set the static MSVC runtime for the entire build before adding any
+   dependencies. Use /MTd for Debug and /MT for Release. Set dependency
+   options before processing each project's CMakeLists.txt.
+3. Use add_subdirectory for each of the four local projects below. Give
+   each external source directory its own binary directory under
+   <build>/deps/<name>. Use EXCLUDE_FROM_ALL and link the required targets
+   so CMake orders the work. Disable optional tests, examples, documentation
+   and install rules where supported.
+
+   glfw     Build the static glfw target with BUILD_SHARED_LIBS=OFF and
+            USE_MSVC_RUNTIME_LIBRARY_DLL=OFF.
+   glm      Set GLM_BUILD_LIBRARY=OFF and use glm::glm-header-only.
+   VMA      Use GPUOpen::VulkanMemoryAllocator. Keep VMA_IMPLEMENTATION
+            in src\VulkanObj\VulkanObj.cpp only. GLM and VMA supply headers
+            through their CMake targets and need no separate .lib files.
+   shaderc  Set SHADERC_ENABLE_SHARED_CRT=OFF, SHADERC_SKIP_TESTS=ON,
+            SHADERC_SKIP_EXAMPLES=ON and SHADERC_SKIP_INSTALL=ON.
+            Set SHADERC_SKIP_EXECUTABLES=ON. Keep the
+            glslc static library for runtime compilation.
+
+4. Let shaderc's CMake files configure SPIRV-Headers, SPIRV-Tools, glslang
+   and their required components from shaderc\third_party exactly once.
+   Leave test-only dependencies to shaderc. Link ParticleOnly to glslc,
+   shaderc_util and shaderc. Include the internal headers used directly
+   by call_glsl.cpp. Let CMake resolve transitive libraries and Debug or
+   Release names instead of copying Visual Studio's .lib paths.
+5. Locate the installed Vulkan SDK with find_package(Vulkan REQUIRED).
+   Use the local VulkanSDK directory as a search hint and link Vulkan::Vulkan.
+   Keep the SDK's shader compiler separate from the customized glslc target.
+   Link Shlwapi from Windows and compile the bundled libconfig C sources
+   with ParticleOnly. These inputs need no separate CMake project.
+
+Debug and Release dependency builds
+-----------------------------------
+Use one Visual Studio x64 build tree for both configurations. Building
+ParticleOnly selects the matching dependencies automatically. Build both
+configurations to produce both sets of compiled libraries.
+
+Component                         Debug x64           Release x64
+--------------------------------  ------------------  ------------------
+ParticleOnly                      ParticleD.exe /MTd  ParticleR.exe /MT
+GLFW                              Debug /MTd          Release /MT
+Customized glslc, shaderc_util     Debug /MTd          Release /MT
+shaderc, glslang, SPIRV-Tools      Debug /MTd          Release /MT
+Bundled libconfig C sources       Part of ParticleD   Part of ParticleR
+GLM, VMA, SPIRV-Headers            Same headers        Same headers
+Vulkan SDK and Windows Shlwapi     Same import libs    Same import libs
+
+Keep Debug and Release object files and static libraries separate. Let
+each dependency's CMake targets select output directories and filenames.
+The same library filename may appear in different configuration folders.
+VMA's implementation and libconfig compile with ParticleOnly's runtime
+in each configuration.
+
+Shaderc review before conversion
+--------------------------------
+1. src\VulkanObj\ShaderObj.cpp calls glsl(InputArgs, SPVBuffer).
+   src\glsl\call_glsl.cpp defines glsl and returns bytes from SPVBinVector.
+2. Install_gPCD.py (lines 167-183) copies file_compiler.cc, file_compiler.h
+   and main.cc from src\glsl into J:\gPCD3rdParty\shaderc\glslc\src.
+   All three installed files matched their local originals byte for byte
+   at review. The installed file_compiler.cc fills SPVBinVector.
+3. Follow shaderc\glslc\CMakeLists.txt. Its glslc static library compiles
+   the installed file_compiler.cc. ParticleOnly should compile call_glsl.cpp
+   and link glslc.lib as Visual Studio does. Do not compile file_compiler.cc
+   a second time or add main.cc to ParticleOnly. The latter belongs to the
+   standalone glslc_exe target.
+   During every configure, before adding shaderc, use file(SHA256) to
+   compare each original with its installed copy under the configured
+   dependency root. If either file is missing or the hashes differ, stop
+   with message(FATAL_ERROR) listing both paths and the reason. Never
+   overwrite either copy. Register both sets with CMAKE_CONFIGURE_DEPENDS
+   so edits trigger a new check during normal builds.
+4. Debug also lists shaders\ParticleVerfPerf.bat as a custom build step.
+   It deletes existing .spv files and expects shaders\glslc.exe, which
+   is absent. Omit this step from the generated projects.
+
+Step 5 dependency record
+------------------------
+gPCD base commit d8ce795382623e495e39656e5d4fb30f22293993 plus the local
+CMake conversion files and the GLFW include correction in Core.hpp.
+Installed revisions and remotes under J:\gPCD3rdParty follow. The inventory
+includes test-only repositories that were skipped by the build.
+    glfw                                 92dcf4ce74f2e2554a98fea09be7c705c17daa5a
+        https://github.com/glfw/glfw.git
+    glm                                  6f14f4792a0cde5d0cf2c910506724d61cb95834
+        https://github.com/g-truc/glm.git
+    VMA                                  0f1a757da579831283413295cc7f3b47eb521c77
+        https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
+    shaderc                              3a6c74a0bd91523d55f9b7a134a5e87a353743c1
+        https://github.com/google/shaderc
+    shaderc/third_party/abseil_cpp       c8713eceb8a95713b52c067c735ef4dd8cdba460
+        https://github.com/abseil/abseil-cpp
+    shaderc/third_party/effcee           9c2d5b0294c02eea0868392463b96ab92c438e68
+        https://github.com/google/effcee
+    shaderc/third_party/glslang          9ca251cdc6cc97f1e464eae7f2a5bf152ca0bcb6
+        https://github.com/KhronosGroup/glslang
+    shaderc/third_party/googletest       784e0bed096412f1ce2e623283478ad0019411a8
+        https://github.com/google/googletest.git
+    shaderc/third_party/re2              f8d59480c652c6ced3de7de5a54f43769c6feb1a
+        https://github.com/google/re2
+    shaderc/third_party/SPIRV-Headers    ce4f29cd5a7b810166292fcf2bb0f7fb9918c60e
+        https://github.com/KhronosGroup/SPIRV-Headers
+    shaderc/third_party/SPIRV-Tools      8d1dab26c05c1074957935926f234ebc7f70c0f2
+        https://github.com/KhronosGroup/SPIRV-Tools
+
+Vulkan SDK 1.4.370.0 is installed. The shaderc commit above identifies
+the upstream base. The installed file_compiler.cc, file_compiler.h and
+main.cc also match the three customized files in src\glsl by SHA-256.
+
+Custom shaderc file hashes (SHA-256)
+    main.cc 4932D3D29A7CA626144659B161A9342462B2D59DB7EE57D20CC6B7300D7AD081
+    file_compiler.cc 3A45FEB7E9DE681788BE382594558286D19B31B35A9D2C2D6D89D5518DDE16A9
+    file_compiler.h B408524268E29B91C9B619B1F643B384ECFD890B15975B2095627667CA565379
+
+This checkout runs directly from run\particleOnly. CMAKE_SKIP_INSTALL_RULES
+is enabled because glslang tried to export SPIRV-Tools-opt even though
+shaderc disabled its installation. This affects installation rules only.
+If a failed MSVC compiler probe leaves empty CMake compiler flags, use
+cmake --fresh --preset vs2026-x64 with working MSBuild access before
+rebuilding. Verify /EHsc and Release /O2 and NDEBUG in the build logs.
+
+Debug shader batch step: omit ParticleVerfPerf.bat from the
+generated build. ShaderObj.cpp calls glsl(InputArgs, SPVBuffer) at runtime.
+The batch file targets one study and writes vert2.spv, frag2.spv and
+comp.spv under shaders. It does not populate the in-memory shader buffer.
+Keep the script unchanged. Verify Debug starts and recompiles shaders
+without the batch step during the first runtime check.
+
+The selected VS 2026 toolset matches both x64 configurations in the legacy
+project and the installed MSVC 14.52.37025 toolchain. Keep this version
+number for reference. The preset selects v145 without pinning a patch.
+
+Conversion steps
+----------------
+1. [x] Reviewed the open decisions and recorded the selected build settings.
+2. [x] Added CMakeLists.txt, CMakePresets.json, dependency checks and
+   generation and cleanup scripts. CMake listed all three presets.
+   PowerShell parsed the helper and Git confirmed both ignore rules.
+   Generate.bat ran successfully. Neither cleanup script has been run.
+3. [x] Added cmake\Dependencies.cmake and cmake\ParticleOnlySources.cmake.
+   The explicit source list matches all 92 legacy compile entries (84 C++
+   and 8 C) and includes 87 local headers. No files were missing or
+   duplicated. The only per-file overrides disable precompiled headers,
+   which remain off. The obsolete external FPIBG3rdParty VMA header entry
+   is omitted. GPUOpen::VulkanMemoryAllocator supplies the installed header.
+   ParticleOnly links the local targets, Vulkan and Shlwapi. The three
+   shaderc copies matched by SHA-256. These are static review results.
+4. [x] Mapped the x64 compiler definitions, options, linker settings and
+   per-configuration executable names and directories. Set the debugger
+   working directory and study argument. Linker PDBs go to symbols/<config>
+   under the build tree. Reviewed the target links and static runtime
+   settings against the legacy project. See step 5 for effective flags.
+5. [x] Generated build\vs2026-x64\ParticleOnly.slnx with CMake 4.3.1
+   and MSVC 19.52.37032. No prior executables existed. After a fresh
+   configure, both x64 presets built with 0 errors and 51 warnings each.
+   Warnings were D9025 (overridden warning level) and C4244/C4267
+   (potential data loss in numeric conversions).
+   Verified /EHsc and matching static library paths in both logs.
+   Debug used /MTd, /Od and /STACK:10000000. Release used /MT, /O2,
+   NDEBUG, PARTICLE_ONLY, /Gy, /Oi, /OPT:REF, /OPT:ICF and /LTCG:INCREMENTAL.
+   The Release build preserved the SHA-256 of run\particleOnly\ParticleD.exe.
+   Both PDBs exist under symbols/<config>. The pre-existing .lib files
+   in run\particleOnly were unchanged. The logs for this run are under
+   build\vs2026-x64\build\vs2026-x64 as debug.log and release.log.
+6. Launch both configurations with the same valid studyFile.
+   Verify shader arguments, nonempty in-memory SPIR-V, shader updates on
+   the next run and simulation results. Record any differences here.
+7. Regenerate the solution in a clean build tree. Open it in Visual Studio
+   and verify startup project, filters, working directory, Debug and Release
+   builds, and debugger launch without relying on the old solution.
+8. Retire make_legacy only after both configurations and the fresh
+   generation test pass. Preserve needed debugger settings and project
+   edits. Review the old make\ParticleOnly paths in ..\cleanComit.bat.
+   Check for files to retain before removing the obsolete directory.
+   Keep this one-time retirement separate from all routine clean scripts.
+
+Optional changes
+----------------
+Build performance
+    After verifying the initial builds, measure clean and incremental
+    build times. Check that editing one application source reuses unchanged
+    dependency libraries. Try parallel project builds and MSVC /MP where
+    compatible, limiting combined concurrency to available memory. Evaluate
+    precompiled headers separately and keep changes that improve build time.
+
+Simulation baseline
+    If a known working executable is available, capture a reference run
+    before replacing it. Record the studyFile, input data, shader versions,
+    launch arguments, GPU, expected results and acceptable tolerances.
+    Repeat the run with both generated configurations and compare results.
+    A reference run is optional and does not block the conversion.

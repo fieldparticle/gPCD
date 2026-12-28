@@ -11,7 +11,7 @@ def _load_monitor_configuration():
         return {}
     try:
         with cfg_file.open("r", encoding="utf-8") as handle:
-            return libconf.load(handle)
+            return gbase.libconf.load(handle)
     except (OSError, TypeError, ValueError):
         return {}
 

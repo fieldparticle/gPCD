@@ -1,7 +1,9 @@
 Current status:
-Moving to HP
-	Creating install files so that once gPCD is checked out we can 
-	automatically install all dependencies
+
+	Started install and update. Starting Python over.
 
 Code Changes:
 	
+	
+Next: 
+copy Python over to old and start a new.

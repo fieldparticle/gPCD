@@ -156,10 +156,10 @@ class gPCDData():
         self.hasData = len(tst_files) == len(self.data_files)
 
         if len(tst_files) == 0:
-            showdialog("In gPCDData.py check_data_files","The test files (*.tst) were not found. Check cfg.input_data_dir")
+            #showdialog("In gPCDData.py check_data_files","The test files (*.tst) were not found. Check cfg.input_data_dir")
             raise BaseException("In gPCDData.py check_data_files","The test files (*.tst) were not found. Check cfg.input_data_dir")
         if len(self.data_files) == 0:
-            showdialog("In gPCDData.py check_data_files","The results files (*.R.csv or *.D.csv) were not found. Check cfg.data_source")
+            #showdialog("In gPCDData.py check_data_files","The results files (*.R.csv or *.D.csv) were not found. Check cfg.data_source")
             raise BaseException("In gPCDData.py check_data_files","The results files (*.R.csv or *.D.csv) were not found. Check cfg.data_source")
             return
         

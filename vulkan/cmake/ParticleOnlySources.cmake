@@ -1,0 +1,200 @@
+# Explicit source lists keep archived implementations and other entry points out of the build.
+set(particle_sources
+    src/glsl/call_glsl.cpp
+
+    src/libconfig/grammar.c
+    src/libconfig/libconfig.c
+    src/libconfig/scanctx.c
+    src/libconfig/scanner.c
+    src/libconfig/strbuf.c
+    src/libconfig/strvec.c
+    src/libconfig/util.c
+    src/libconfig/wincompat.c
+
+    src/mout2_0/mout.cpp
+
+    src/system/WinSys.cpp
+
+    src/tcpip/TCPCObj.cpp
+    src/tcpip/TCPSObj.cpp
+
+    src/VulkanObj/BaseObj.cpp
+    src/VulkanObj/CommandObj.cpp
+    src/VulkanObj/CommandPoolObj.cpp
+    src/VulkanObj/ConfigObj.cpp
+    src/VulkanObj/ContainerObj.cpp
+    src/VulkanObj/DrawObj.cpp
+    src/VulkanObj/ExportObject.cpp
+    src/VulkanObj/FrameBufferObj.cpp
+    src/VulkanObj/ImageObject.cpp
+    src/VulkanObj/Input.cpp
+    src/VulkanObj/InstanceObj.cpp
+    src/VulkanObj/loop.cpp
+    src/VulkanObj/main.cpp
+    src/VulkanObj/MemStats.cpp
+    src/VulkanObj/ObjLoader.cpp
+    src/VulkanObj/PerfObj.cpp
+    src/VulkanObj/PhysDevObj.cpp
+    src/VulkanObj/PipelineObj.cpp
+    src/VulkanObj/RenderPassObj.cpp
+    src/VulkanObj/Resource.cpp
+    src/VulkanObj/ResourceVertexObj.cpp
+    src/VulkanObj/ShaderObj.cpp
+    src/VulkanObj/SwapChainObj.cpp
+    src/VulkanObj/SyncObj.cpp
+    src/VulkanObj/VulkanApp.cpp
+    src/VulkanObj/VulkanDeviceLog.cpp
+    src/VulkanObj/VulkanObj.cpp
+    src/VulkanObj/VulkanObjDebug.cpp
+    src/VulkanObj/VulkanObjMemory.cpp
+
+    src_app/ParticleBoundary/CommandParticleBoundaryOnly.cpp
+    src_app/ParticleBoundary/CommandParticleBoundaryAndSpheres.cpp
+    src_app/ParticleBoundary/DrawParticleBoundary.cpp
+    src_app/ParticleBoundary/FrameBufferSubPass.cpp
+    src_app/ParticleBoundary/ImageColor.cpp
+    src_app/ParticleBoundary/ImageDepth.cpp
+    src_app/ParticleBoundary/particleBoundaryOnly.cpp
+    src_app/ParticleBoundary/particleBoundaryParticle.cpp
+    src_app/ParticleBoundary/PipelineGraphicsBoundary.cpp
+    src_app/ParticleBoundary/RenderPassSubPasses.cpp
+    src_app/ParticleBoundary/ResourceSubpassBoundary.cpp
+    src_app/ParticleBoundary/ResourceSubpassParticle.cpp
+    src_app/ParticleBoundary/ResourceUBOBoundary.cpp
+    src_app/ParticleBoundary/ResourceUBOSphere.cpp
+    src_app/ParticleBoundary/ResourceVertexCube.cpp
+    src_app/ParticleBoundary/ResourceVertexSphere.cpp
+
+    src_app/ParticleLighting/CommandLightingCompute.cpp
+    src_app/ParticleLighting/CommandLightingGraphics.cpp
+    src_app/ParticleLighting/DrawParticleLighting.cpp
+    src_app/ParticleLighting/ParticleLighting.cpp
+    src_app/ParticleLighting/PipelineComputeLighting.cpp
+    src_app/ParticleLighting/PipelineGraphicsLighting.cpp
+    src_app/ParticleLighting/PipelineGraphicsPoints.cpp
+    src_app/ParticleLighting/ResourceLighting.cpp
+    src_app/ParticleLighting/ResourceLightingParticle.cpp
+    src_app/ParticleLighting/ResourceLightingReflectingWall.cpp
+    src_app/ParticleLighting/ResourceLightingSurface.cpp
+
+    src_app/particleOnly/CommandParticleCompute.cpp
+    src_app/particleOnly/CommandParticleGraphics.cpp
+    src_app/particleOnly/ConfigGetSettings.cpp
+    src_app/particleOnly/ContainerCompute.cpp
+    src_app/particleOnly/ContainerGraphics.cpp
+    src_app/particleOnly/DrawParticleOnly.cpp
+    src_app/particleOnly/ExternalProcess.cpp
+    src_app/particleOnly/FrameBuffer.cpp
+    src_app/particleOnly/NoPerfLoop.cpp
+    src_app/particleOnly/ParticleOnly.cpp
+    src_app/particleOnly/PipelineComputeParticle.cpp
+    src_app/particleOnly/PipelineGraphicsParticleOnly.cpp
+    src_app/particleOnly/RenderPassParticleOnly.cpp
+    src_app/particleOnly/ResourceAtomicCompute.cpp
+    src_app/particleOnly/ResourceAtomicGraphics.cpp
+    src_app/particleOnly/ResourceCollMatrix.cpp
+    src_app/particleOnly/ResourceLockIndexing.cpp
+    src_app/particleOnly/ResourceLockMatrix.cpp
+    src_app/particleOnly/ResourcePushParticle.cpp
+    src_app/particleOnly/ResourceUBOParticle.cpp
+    src_app/particleOnly/ResourceVertexParticle.cpp
+    src_app/particleOnly/SwapChain.cpp
+    src_app/particleOnly/SyncObjParticleOnly.cpp
+)
+
+set(particle_headers
+    src/glsl/call_glsl.hpp
+
+    src/libconfig/grammar.h
+    src/libconfig/libconfig.h
+    src/libconfig/parsectx.h
+    src/libconfig/scanctx.h
+    src/libconfig/scanner.h
+    src/libconfig/strbuf.h
+    src/libconfig/strvec.h
+    src/libconfig/util.h
+    src/libconfig/wincompat.h
+
+    src/mout2_0/mout.hpp
+
+    src/tcpip/TCPCObj.hpp
+    src/tcpip/TCPSObj.hpp
+
+    src/VulkanObj/BaseObj.hpp
+    src/VulkanObj/CommandObj.hpp
+    src/VulkanObj/CommandPoolObj.hpp
+    src/VulkanObj/ConfigObj.hpp
+    src/VulkanObj/ContainerObj.hpp
+    src/VulkanObj/Core.hpp
+    src/VulkanObj/DrawObj.hpp
+    src/VulkanObj/ExportObject.hpp
+    src/VulkanObj/FrameBufferObj.hpp
+    src/VulkanObj/ImageObject.hpp
+    src/VulkanObj/Input.hpp
+    src/VulkanObj/InstanceObj.hpp
+    src/VulkanObj/ObjLoader.hpp
+    src/VulkanObj/pdata.hpp
+    src/VulkanObj/PerfObj.hpp
+    src/VulkanObj/PhysDevObj.hpp
+    src/VulkanObj/PipelineObj.hpp
+    src/VulkanObj/RenderPassObj.hpp
+    src/VulkanObj/Resource.hpp
+    src/VulkanObj/ResourceVertexObj.hpp
+    src/VulkanObj/ShaderObj.hpp
+    src/VulkanObj/SwapChainObj.hpp
+    src/VulkanObj/SyncObj.hpp
+    src/VulkanObj/VulkanApp.hpp
+    src/VulkanObj/VulkanDefines.hpp
+    src/VulkanObj/VulkanObj.hpp
+
+    src_app/ParticleBoundary/CommandParticleBoundaryAndSpheres.hpp
+    src_app/ParticleBoundary/CommandParticleBoundaryOnly.hpp
+    src_app/ParticleBoundary/DrawParticleBoundary.hpp
+    src_app/ParticleBoundary/FrameBufferSubPass.hpp
+    src_app/ParticleBoundary/ImageColor.hpp
+    src_app/ParticleBoundary/ImageDepth.hpp
+    src_app/ParticleBoundary/particleBoundaryParticle.hpp
+    src_app/ParticleBoundary/PipelineGraphicsBoundary.hpp
+    src_app/ParticleBoundary/RenderPassSubPasses.hpp
+    src_app/ParticleBoundary/ResourceSubpassBoundary.hpp
+    src_app/ParticleBoundary/ResourceSubpassParticle.hpp
+    src_app/ParticleBoundary/ResourceUBOBoundary.hpp
+    src_app/ParticleBoundary/ResourceUBOSphere.hpp
+    src_app/ParticleBoundary/ResourceVertexCube.hpp
+    src_app/ParticleBoundary/ResourceVertexSphere.hpp
+
+    src_app/ParticleLighting/CommandLightingCompute.hpp
+    src_app/ParticleLighting/CommandLightingGraphics.hpp
+    src_app/ParticleLighting/DrawParticleLighting.hpp
+    src_app/ParticleLighting/LightingStructs.hpp
+    src_app/ParticleLighting/ParticleLighting.hpp
+    src_app/ParticleLighting/PipelineComputeLighting.hpp
+    src_app/ParticleLighting/PipelineGraphicsLighting.hpp
+    src_app/ParticleLighting/PipelineGraphicsPoints.hpp
+    src_app/ParticleLighting/ResourceLighting.hpp
+    src_app/ParticleLighting/ResourceLightingParticle.hpp
+    src_app/ParticleLighting/ResourceLightingReflectingWall.hpp
+    src_app/ParticleLighting/ResourceLightingSurface.hpp
+
+    src_app/particleOnly/CommandParticleCompute.hpp
+    src_app/particleOnly/CommandParticleGraphics.hpp
+    src_app/particleOnly/ContainerCompute.hpp
+    src_app/particleOnly/ContainerGraphics.hpp
+    src_app/particleOnly/DrawParticleOnly.hpp
+    src_app/particleOnly/ExternalProcess.hpp
+    src_app/particleOnly/FrameBuffer.hpp
+    src_app/particleOnly/ParticleOnly.hpp
+    src_app/particleOnly/ParticleStruct.hpp
+    src_app/particleOnly/PipelineComputeParticle.hpp
+    src_app/particleOnly/PipelineGraphicsParticleOnly.hpp
+    src_app/particleOnly/RenderPassParticleOnly.hpp
+    src_app/particleOnly/ResourceAtomicCompute.hpp
+    src_app/particleOnly/ResourceAtomicGraphics.hpp
+    src_app/particleOnly/ResourceCollMatrix.hpp
+    src_app/particleOnly/ResourceLockMatrix.hpp
+    src_app/particleOnly/ResourcePushParticle.hpp
+    src_app/particleOnly/ResourceUBOParticle.hpp
+    src_app/particleOnly/ResourceVertexParticle.hpp
+    src_app/particleOnly/SwapChain.hpp
+    src_app/particleOnly/SyncObjParticleOnly.hpp
+)
