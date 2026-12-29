@@ -172,3 +172,37 @@ def test_ArrayToIndex(x, y, z, width, height, depth, max_loc=None):
     }
     return indxLoc;
     '''
+    #******************************************************************
+    # Caluate side length based on number of particles and particle per 
+    # cell
+    #
+    def write_bin_file(self,w_lst):
+        try:
+            for ii in w_lst:
+                self.bin_file.write(ii)
+                self.count+=1
+        except BaseException as e:
+            self.log.log(self,e)
+            
+    #******************************************************************
+    # Create the binary particles file
+    # 
+    #
+    def create_bin_file(self):
+        try:
+            self.bin_file = open(self.test_bin_name,"wb")
+        except BaseException as e:
+            self.log.log(self,e)
+            return
+        self.count = 0
+    
+    #******************************************************************
+    # Always add a null particle to the beginging of the particles
+    # bnary file. The particle.exe code ignores 0 so that it can be used
+    # to indeicvate an emply ellement of an array.
+    #
+    def add_null_particle(self,w_list):
+        particle_struct = pdata()
+        particle_struct.pnum = 0
+        particle_struct.ptype = PTYPE_NULL
+        w_list.append(particle_struct)

@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QGridLayout, QTabWidget, QLineEdit,QListWidget
 from PyQt6.QtWidgets import QPushButton, QGroupBox,QTextEdit
 from PyQt6 import QtCore
 from _thread import *
-from PyReportCode.A_PQBRT_TABLE_ALL import A_PQBRT_TABLE_ALL
+
 from gbase.ConfigUtility import *
 from rptbase.DataContainer import *
 from rptbase.ReportClass import *

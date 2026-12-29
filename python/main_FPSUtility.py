@@ -6,30 +6,22 @@ syspth = sys.path                                             #
 cwd = os.path.dirname(os.path.abspath(__file__))
 os.chdir(cwd)
 print(cwd)                          #
-#shrddir = cwd + "\\python\\shared"                            #
-#sys.path.append(shrddir)           
-#shrddir = cwd + "\\python\\test"                            #
-#sys.path.append(shrddir)           
-#sys.path.insert(0, r"J:\gPCD")
 import getpass                                                #
-#print(getpass.getuser())                                      #
 guser = getpass.getuser()                            #
 # Now do imports                                              #
 ###############################################################
-from PyQt6.QtWidgets import QApplication, QWidget,  QFormLayout, QGridLayout, QTabWidget, QLineEdit, QDateEdit, QPushButton
+from PyQt6.QtWidgets import QApplication
 from PyQt6.QtCore import Qt
 from UtilityMainWin import *
-from gbase.ParticleBase import *
-from gbase.MonitorSelection import load_preferred_monitor, preferred_monitor_rect
-import matplotlib
+from ParticleBase import *
+from MonitorSelection import load_preferred_monitor, preferred_monitor_rect
+
 ## Create a base class.
 bc = ParticleBase("FrontEnd")
 #print("Hello World\n", file=sys.stdout)
 bc.Create("ParticleUtil.cfg",'ParicleUtil.log')
 
 if __name__ == '__main__':
-    #f = matplotlib.matplotclslib_fname()
-    #print(f)
     app = QApplication(sys.argv)
     screens = app.screens()
     window = UtilityMainWin(bc,"UtilMainWin")

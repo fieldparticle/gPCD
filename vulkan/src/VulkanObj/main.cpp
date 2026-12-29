@@ -55,27 +55,19 @@ int main(int argc, const char* argv[]) try
 	mout << "Starting...\r\n" << ende;
 		
 	mout << "Working Directory :" << cwd.string().c_str() << ende;
-	for (unsigned int ii = 0; ii++; argc)
-		mout << "MPS Command Line:" << ii << " is :" << argv[ii] << ende;
-
 	// If the are command line options replace items ithe config file
 	bool test = true;
 
 	// allocate and create the main config file
 	MpsApp = new ConfigObj;
-	MpsApp->Create("mps.cfg");
+	config_init(&MpsApp->m_cfg);
+	//MpsApp->Create("mps.cfg");
 
 	// Parse command line.
 	// The config items in command line are modified or added to MpsApp
 	// so to open the run code confgiuration file CfgApp
-	if (argc > 1)
-	{
-		if (ParseCommandLine(argc, argv, MpsApp) > 0)
-		{
-			mout << "No Command Line for MpsApp." << ende;
-
-		}
-	}
+	if (ParseCommandLine(argc, argv, MpsApp) != 0)
+		return 1;
 	mout << "Opening study file:" << MpsApp->GetString("studyFile", true) << ende;
 
 	// Create CfgApp based on the studyfile 
@@ -212,50 +204,64 @@ catch (const std::exception& e)
 }
 
 
-// Parse the command line and add or modify the configuration items on the 
-// passed configuration file.
+// New command-line values are strings unless a setting already defines the type.
+static config_setting_t* AddCommandLineSetting(config_t& cfg, const std::string& key)
+{
+	auto* parent = config_root_setting(&cfg);
+	size_t start = 0;
+	while (true)
+	{
+		const auto dot = key.find('.', start);
+		const auto name = key.substr(start, dot - start);
+		if (name.empty())
+			return nullptr;
+		if (dot == std::string::npos)
+			return config_setting_add(parent, name.c_str(), CONFIG_TYPE_STRING);
+
+		auto* group = config_setting_get_member(parent, name.c_str());
+		if (!group)
+			group = config_setting_add(parent, name.c_str(), CONFIG_TYPE_GROUP);
+		if (!group || config_setting_type(group) != CONFIG_TYPE_GROUP)
+			return nullptr;
+		parent = group;
+		start = dot + 1;
+	}
+}
+
 int ParseCommandLine(int argc, const char* argv[], ConfigObj* cfg_file)
 {
-	config_setting_t* setting;
-	int count = 0;
-	int key_type = 0;
 	int ret = 1;
 	mout << "Size of argc:" << argc << ende;
 #if 1
-	for (size_t ii = 0; ii < argc; ii++)
+	for (int ii = 0; ii < argc; ii++)
 	{
 		mout << "arg:" << ii << " is :" << argv[ii] << ende;
 
 	}
 #endif
-	if (argc <= 1)
+	if (argc <= 1 || (argc - 1) % 2 != 0)
 	{
-		mout << "Not enough command line paramerters" << ende;
+		mout << "Expected key-value pairs, e.g. studyFile Particle.cfg" << ende;
 		return 1;
-
 	}
-	for (size_t ii = 1; ii < argc; )
+	for (int ii = 1; ii < argc; ii += 2)
 	{
-		std::string key = argv[ii];
-		//key.erase(0, 1);
-		ii++;
-		std::string value = argv[ii];
+		const std::string key = argv[ii];
+		const std::string value = argv[ii + 1];
 		mout << "Processed key:" << key.c_str() << " at " << ii << ende;
 		
-		if ((setting = config_lookup(&(cfg_file->m_cfg), key.c_str())) != NULL)
+		auto* setting = config_lookup(&cfg_file->m_cfg, key.c_str());
+		if (!setting)
+			setting = AddCommandLineSetting(cfg_file->m_cfg, key);
+		if (!setting)
 		{
-			count = config_setting_length(setting);
-			key_type = config_setting_type(setting);
-		}
-		else
-		{
-			mout << "Could not find setting for :" << key.c_str() << ende;
+			mout << "Could not add setting for :" << key.c_str() << ende;
 			return 1;
 		}
 		float fval = 0.0;
 		bool bval = true;
 		int new_int = 0;
-		switch (key_type)
+		switch (config_setting_type(setting))
 		{
 			case CONFIG_TYPE_INT:
 				new_int = std::stoi(value,nullptr);
@@ -276,8 +282,7 @@ int ParseCommandLine(int argc, const char* argv[], ConfigObj* cfg_file)
 				else
 				{
 					mout << "Could not find bool type for :" << key.c_str() << ende;
-					ret = 4;
-					break;
+					return 4;
 				}
 				ret = config_setting_set_bool(setting, bval);
 				break;
@@ -287,11 +292,8 @@ int ParseCommandLine(int argc, const char* argv[], ConfigObj* cfg_file)
 				return 1;
 			}
 		};
-	if (ret == 0)
-		return 3;
-	
-	ii++;
-
+		if (ret == 0)
+			return 3;
 	}
 
 	return 0;

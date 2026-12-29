@@ -1,9 +1,118 @@
-Current status:
+# gPCD changes since last check-in
 
-	Started install and update. Starting Python over.
+Compared `J:\gPCD` against the last Git commit, `5441f8f`, dated December 28, 2026, at 2:50 PM.
 
-Code Changes:
-	
-	
-Next: 
-copy Python over to old and start a new.
+The previous commit identified restarting the Python implementation as the next objective. Most of the current changes support that objective.
+
+## 1. Python project restructuring
+
+- Archived the previous Python implementation under `pythonv1`.
+- Reduced the active `python` directory from 327 to 30 tracked files.
+- Moved common utilities out of `gbase` into the Python root directory.
+- Established separate directories for configuration and generation code.
+
+| Directory | Purpose |
+|---|---|
+| `pythonv1/` | Previous Python implementation |
+| `python/` | Simplified active application |
+| `python/gen_cfg/` | Data generation configurations |
+| `python/gen_py/` | Particle generation and plotting |
+
+## 2. Particle data generation
+
+- Refactored `GenPQBData.py` to remove its dependency on `GenDataBase`.
+- Incorporated generation functions directly into `GenPQBData`.
+- Added direct handling of particle selection CSV files.
+- Incorporated binary file creation, writing and closing.
+- Incorporated test file generation.
+- Added particle side-length calculations and null particle handling.
+- Reorganized particle structures and cell utilities.
+- Established `GenPQBSequential.cfg` as the default generation configuration.
+- Updated particle plotting imports for the new directory structure.
+
+## 3. Python graphical interface
+
+- Simplified `TabFormGenData.py`.
+- Disabled the Reports tab.
+- Simplified application startup and imports.
+- Updated configuration file discovery.
+- Added a **Reload Config** button.
+- Connected data generation directly to the selected generation class.
+- Disabled portions of the previous diagnostics, plotting and cell display functionality.
+- Updated configuration paths to use `J:\gPCD`.
+
+## 4. C++ application startup
+
+Modified [main.cpp](src/VulkanObj/main.cpp).
+
+- Removed the startup dependency on `mps.cfg`.
+- Initialized an empty libconfig configuration.
+- Enabled command-line creation of missing configuration settings.
+- Added support for nested configuration keys.
+- Preserved existing configuration data types when updating values.
+- Corrected command-line argument iteration.
+- Added validation for incomplete key-value pairs.
+- Added error handling for invalid Boolean values.
+- Made startup terminate when command-line parsing fails.
+
+The application now supports launching directly with a study configuration.
+
+```bat
+ParticleD.exe studyFile J:\gPCD\vulkan\sim\VerfPerf\VerfPerf.cfg
+```
+
+## 5. Verification and performance testing
+
+Modified [VerfPerf.cfg](sim/VerfPerf/VerfPerf.cfg).
+
+| Setting | Previous | Current |
+|---|---|---|
+| `doAutoSingleFile` | false | true |
+| `perfTest` | testdirPQBRT | testdirPQBST |
+| Test particle count in filename | 4,473,856 | 26,624 |
+| GLSL generation directory | C: drive | J: drive |
+
+Added three launch scripts.
+
+- `vulkan/sim/VerfPerf/RunDebug.bat`
+- `vulkan/sim/run/VerfPerfDebug.bat`
+- `vulkan/sim/run/VerfPerfRelease.bat`
+
+## 6. Repository cleanup
+
+Removed 12 tracked files, including:
+
+- Legacy triangle shaders and compilation scripts.
+- Previous `Particle.cfg` and `mps.cfg`.
+- Previous debug and release launch scripts.
+- Generated debug and release library files.
+- ImGui configuration and miscellaneous text files.
+
+## 7. Items still requiring attention
+
+During the comparison, I identified several incomplete areas.
+
+- `GenPQBRandom.cfg` still references the previous `gbase` and `cfg_gendata` directories.
+- Particle selection CSV files exist locally but are excluded by `.gitignore`. A fresh checkout will be missing these inputs.
+- The disabled Reports module still contains old `gbase` imports.
+- Several diagnostic and plotting controls remain disabled.
+- Both legacy and current drive paths remain in the Python configuration files.
+- The `pythonv1` archive differs from the previous commit in three file paths, so it is not an exact snapshot.
+
+## Git summary
+
+| Change | Count |
+|---|---:|
+| Renamed or moved files | 311 |
+| Added files | 32 |
+| Modified files | 7 |
+| Deleted files | 12 |
+| **Total** | **362** |
+| Lines added | 12,113 |
+| Lines removed | 722 |
+
+All 362 changes are staged for commit. Much of the insertion count comes from archiving existing Python code.
+
+**Overall status:** The Python restructuring is well underway, with the active development focus on sequential PQB particle generation and single-file Vulkan verification and performance testing.
+
+This was a read-only comparison against the last local commit. No files were modified, compiled or tested during the review.
